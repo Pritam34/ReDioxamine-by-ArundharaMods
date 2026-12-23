@@ -80,7 +80,7 @@ fun SettingsScreen(vm: AdbViewModel) {
     }
 
     var useMonet by remember {
-        mutableStateOf(prefs.getBoolean("use_monet", true))
+        mutableStateOf(prefs.getBoolean("use_monet", false))
     }
 
     var loggingEnabled by remember {
@@ -278,39 +278,74 @@ fun SettingsScreen(vm: AdbViewModel) {
         // -- Theme Settings Card (Expandable) ------------------------
         ExpandableSettingsCard(
             title = stringResource(R.string.settings_theme_title),
-            subtitle = stringResource(themeMode.labelRes),
+            subtitle = "${stringResource(themeMode.labelRes)} • " +
+                stringResource(
+                    if (useMonet && isMonetSupported) {
+                        R.string.settings_ui_style_material_you
+                    } else {
+                        R.string.settings_ui_style_hyperos
+                    },
+                ),
             icon = Icons.Filled.Palette,
             expanded = themeExpanded,
             onToggle = { themeExpanded = !themeExpanded }
         ) {
-                        // Monet / Dynamic Colors Option
-                        Row(
+                        // UI Style Selector: HyperOS vs Google Material You (Monet)
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                                Text(
-                                    stringResource(R.string.settings_theme_dynamic_title),
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isMonetSupported) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            Text(
+                                stringResource(R.string.settings_theme_dynamic_title),
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                if (isMonetSupported) {
+                                    stringResource(R.string.settings_theme_dynamic_desc)
+                                } else {
+                                    stringResource(R.string.settings_theme_dynamic_req)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                val hyperOsSelected = !(useMonet && isMonetSupported)
+                                FilterChip(
+                                    selected = hyperOsSelected,
+                                    onClick = {
+                                        useMonet = false
+                                        prefs.edit().putBoolean("use_monet", false).apply()
+                                    },
+                                    label = {
+                                        Text(
+                                            stringResource(R.string.settings_ui_style_hyperos),
+                                            fontWeight = if (hyperOsSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    if (isMonetSupported) stringResource(R.string.settings_theme_dynamic_desc) else stringResource(R.string.settings_theme_dynamic_req),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isMonetSupported) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                                FilterChip(
+                                    selected = useMonet && isMonetSupported,
+                                    enabled = isMonetSupported,
+                                    onClick = {
+                                        useMonet = true
+                                        prefs.edit().putBoolean("use_monet", true).apply()
+                                    },
+                                    label = {
+                                        Text(
+                                            stringResource(R.string.settings_ui_style_material_you),
+                                            fontWeight = if (useMonet && isMonetSupported) FontWeight.SemiBold else FontWeight.Normal,
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
-                            Switch(
-                                checked = useMonet && isMonetSupported,
-                                enabled = isMonetSupported,
-                                onCheckedChange = { checked ->
-                                    useMonet = checked
-                                    prefs.edit().putBoolean("use_monet", checked).apply()
-                                }
-                            )
                         }
 
                         Spacer(Modifier.height(8.dp))

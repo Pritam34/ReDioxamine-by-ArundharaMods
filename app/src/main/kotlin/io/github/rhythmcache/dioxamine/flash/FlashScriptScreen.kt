@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.rhythmcache.dioxamine.R
 import io.github.rhythmcache.dioxamine.core.FormatUtils
+import io.github.rhythmcache.dioxamine.core.LocalDarkTheme
 import io.github.rhythmcache.dioxamine.fastboot.FastbootViewModel
 import io.github.rhythmcache.dioxamine.fastboot.LogLevel
 
@@ -84,9 +85,18 @@ fun FlashScriptScreen(
         }
     }
 
+    val isDark = LocalDarkTheme.current
     val cardShape = RoundedCornerShape(24.dp)
-    val glassContainer = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
-    val glassBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+    val glassContainer = MaterialTheme.colorScheme.surfaceContainerHigh
+    val glassBorder =
+        BorderStroke(
+            1.dp,
+            if (isDark) {
+                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.70f)
+            },
+        )
 
     val connectedLabel =
         fastbootVm.connectedDeviceId?.let { id ->
@@ -386,7 +396,7 @@ fun FlashScriptScreen(
         Surface(
             modifier = Modifier.fillMaxWidth().weight(1f),
             shape = cardShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
             border = glassBorder,
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {

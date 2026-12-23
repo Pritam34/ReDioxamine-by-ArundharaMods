@@ -367,9 +367,11 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_amoled">AMOLED</string>
-    <string name="settings_theme_dynamic_title">Dynamic Colors (Monet)</string>
-    <string name="settings_theme_dynamic_desc">Use system wallpaper colors</string>
-    <string name="settings_theme_dynamic_req">Requires Android 12+</string>
+    <string name="settings_theme_dynamic_title">UI Style</string>
+    <string name="settings_theme_dynamic_desc">Choose crisp HyperOS colors or Google Material You wallpaper colors</string>
+    <string name="settings_theme_dynamic_req">Material You requires Android 12+ (using HyperOS)</string>
+    <string name="settings_ui_style_hyperos">HyperOS</string>
+    <string name="settings_ui_style_material_you">Material You</string>
     <string name="settings_theme_mode_header">Theme Mode</string>
 
     <string name="settings_logs_title">App Logs</string>

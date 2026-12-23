@@ -29,7 +29,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -119,7 +118,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             var currentUseMonet by remember {
-                mutableStateOf(prefsState.getBoolean("use_monet", true))
+                mutableStateOf(prefsState.getBoolean("use_monet", false))
             }
 
             DisposableEffect(Unit) {
@@ -128,7 +127,7 @@ class MainActivity : AppCompatActivity() {
                         currentAppTheme = runCatching { AppTheme.valueOf(prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM") }
                             .getOrDefault(AppTheme.SYSTEM)
                     } else if (key == "use_monet") {
-                        currentUseMonet = prefs.getBoolean("use_monet", true)
+                        currentUseMonet = prefs.getBoolean("use_monet", false)
                     }
                 }
                 prefsState.registerOnSharedPreferenceChangeListener(listener)
@@ -181,11 +180,14 @@ fun DioxamineApp(keyDir: File) {
     var isScrcpyFullScreen by remember { mutableStateOf(false) }
     var isPluginActive by remember { mutableStateOf(false) }
 
-    DisposableEffect(isScrcpyFullScreen) {
+    val isDark = LocalDarkTheme.current
+    DisposableEffect(isScrcpyFullScreen, isDark) {
         val activity = context as? ComponentActivity
         val window = activity?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.isAppearanceLightStatusBars = !isDark
+            controller.isAppearanceLightNavigationBars = !isDark
             if (isScrcpyFullScreen) {
                 controller.hide(WindowInsetsCompat.Type.systemBars())
                 controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -197,8 +199,10 @@ fun DioxamineApp(keyDir: File) {
             val activityOnDispose = context as? ComponentActivity
             val windowOnDispose = activityOnDispose?.window
             if (windowOnDispose != null) {
-                WindowCompat.getInsetsController(windowOnDispose, windowOnDispose.decorView)
-                .show(WindowInsetsCompat.Type.systemBars())
+                val disposeController = WindowCompat.getInsetsController(windowOnDispose, windowOnDispose.decorView)
+                disposeController.isAppearanceLightStatusBars = !isDark
+                disposeController.isAppearanceLightNavigationBars = !isDark
+                disposeController.show(WindowInsetsCompat.Type.systemBars())
             }
         }
     }
@@ -220,18 +224,10 @@ fun DioxamineApp(keyDir: File) {
         isScrcpyFullScreen = false
     }
 
-    val ambientBrush = Brush.verticalGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.06f),
-        ),
-    )
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ambientBrush),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -307,6 +303,18 @@ private fun GlassTopTabBar(
         scrollState.animateScrollTo(target)
     }
 
+    val isDark = LocalDarkTheme.current
+    val glassColor = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
+    } else {
+        Color.White.copy(alpha = 0.90f)
+    }
+    val glassBorderColor = if (isDark) {
+        Color.White.copy(alpha = 0.10f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.70f)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -315,10 +323,10 @@ private fun GlassTopTabBar(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-            tonalElevation = 4.dp,
+            shape = RoundedCornerShape(26.dp),
+            color = glassColor,
+            border = BorderStroke(1.dp, glassBorderColor),
+            shadowElevation = if (isDark) 0.dp else 4.dp,
         ) {
             Row(
                 modifier = Modifier
@@ -332,7 +340,7 @@ private fun GlassTopTabBar(
                     val selected = index == selectedIndex
                     val bgColor by animateColorAsState(
                         targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
+                            MaterialTheme.colorScheme.primary
                         } else {
                             Color.Transparent
                         },
@@ -341,7 +349,7 @@ private fun GlassTopTabBar(
                     )
                     val contentColor by animateColorAsState(
                         targetValue = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            Color.White
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
