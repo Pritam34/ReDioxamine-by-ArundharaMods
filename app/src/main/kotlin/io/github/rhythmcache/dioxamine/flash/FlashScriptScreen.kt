@@ -1,0 +1,447 @@
+package io.github.rhythmcache.dioxamine.flash
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.rhythmcache.dioxamine.R
+import io.github.rhythmcache.dioxamine.core.FormatUtils
+import io.github.rhythmcache.dioxamine.fastboot.FastbootViewModel
+import io.github.rhythmcache.dioxamine.fastboot.LogLevel
+
+@Composable
+fun FlashScriptScreen(
+    fastbootVm: FastbootViewModel,
+    flashVm: FlashScriptViewModel,
+) {
+    val context = LocalContext.current
+    val listState = rememberLazyListState()
+
+    val folderPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
+                flashVm.onFolderSelected(context, uri)
+            }
+        }
+
+    LaunchedEffect(flashVm.logs.size) {
+        if (flashVm.logs.isNotEmpty()) {
+            listState.animateScrollToItem(flashVm.logs.lastIndex)
+        }
+    }
+
+    val cardShape = RoundedCornerShape(24.dp)
+    val glassContainer = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+    val glassBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+
+    val connectedLabel =
+        fastbootVm.connectedDeviceId?.let { id ->
+            fastbootVm.devices[id]?.label ?: id
+        }
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // 1. Device status card
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = glassContainer,
+            border = glassBorder,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = if (fastbootVm.isConnected) Icons.Filled.Bolt else Icons.Filled.Usb,
+                    contentDescription = null,
+                    tint =
+                        if (fastbootVm.isConnected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.flash_tab_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text =
+                            if (connectedLabel != null) {
+                                stringResource(R.string.flash_connected_device, connectedLabel)
+                            } else {
+                                stringResource(R.string.flash_no_device)
+                            },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        // 2. Folder & .sh script selector card
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = glassContainer,
+            border = glassBorder,
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = flashVm.folderName ?: stringResource(R.string.flash_select_folder),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (flashVm.folderName == null) {
+                            Text(
+                                text = stringResource(R.string.flash_no_folder),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else if (flashVm.selectedScript != null) {
+                            Text(
+                                text = stringResource(R.string.flash_steps_summary, flashVm.parsedSteps.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else if (flashVm.scripts.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.flash_no_scripts),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    OutlinedButton(
+                        onClick = { folderPicker.launch(null) },
+                        enabled = !flashVm.isRunning,
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text =
+                                stringResource(
+                                    if (flashVm.folderName == null) R.string.flash_select_folder else R.string.flash_change_folder,
+                                ),
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                if (flashVm.scripts.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.flash_select_script),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        flashVm.scripts.forEach { entry ->
+                            FilterChip(
+                                selected = flashVm.selectedScript?.uri == entry.uri,
+                                onClick = { flashVm.selectScript(context, entry) },
+                                enabled = !flashVm.isRunning,
+                                label = { Text(entry.displayName) },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.Terminal, contentDescription = null, modifier = Modifier.size(16.dp))
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                            )
+                        }
+                    }
+                }
+
+                if (flashVm.missingImages.isNotEmpty()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.flash_missing_files_warning,
+                                        flashVm.missingImages.joinToString(", "),
+                                    ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                        }
+                    }
+                }
+
+                // Action row + progress
+                val canStart =
+                    !flashVm.isRunning &&
+                        fastbootVm.isConnected &&
+                        flashVm.selectedScript != null &&
+                        flashVm.parsedSteps.isNotEmpty() &&
+                        flashVm.missingImages.isEmpty()
+
+                if (flashVm.isRunning) {
+                    Button(
+                        onClick = { flashVm.stopFlashing() },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    ) {
+                        Icon(Icons.Filled.Stop, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.flash_btn_stop), fontWeight = FontWeight.SemiBold)
+                    }
+                } else {
+                    Button(
+                        onClick = { flashVm.startFlashing(context, fastbootVm) },
+                        enabled = canStart,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(18.dp),
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.flash_btn_start), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                if (flashVm.runStatus != FlashRunStatus.IDLE && flashVm.parsedSteps.isNotEmpty()) {
+                    val total = flashVm.parsedSteps.size
+                    val done = flashVm.currentStepIndex.coerceIn(0, total)
+                    val overallFraction = if (total > 0) done.toFloat() / total.toFloat() else 0f
+                    val statusText =
+                        when (flashVm.runStatus) {
+                            FlashRunStatus.IDLE -> stringResource(R.string.flash_status_idle)
+                            FlashRunStatus.RUNNING ->
+                                flashVm.currentStepLabel ?: stringResource(R.string.flash_status_running)
+                            FlashRunStatus.COMPLETED -> stringResource(R.string.flash_status_completed)
+                            FlashRunStatus.FAILED -> stringResource(R.string.flash_status_failed)
+                            FlashRunStatus.CANCELLED -> stringResource(R.string.flash_status_cancelled)
+                        }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                when (flashVm.runStatus) {
+                                    FlashRunStatus.COMPLETED ->
+                                        Icon(
+                                            Icons.Filled.CheckCircle,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    FlashRunStatus.FAILED ->
+                                        Icon(
+                                            Icons.Filled.Error,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    else -> Unit
+                                }
+                                if (flashVm.runStatus == FlashRunStatus.COMPLETED || flashVm.runStatus == FlashRunStatus.FAILED) {
+                                    Spacer(Modifier.width(6.dp))
+                                }
+                                Text(
+                                    text = statusText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.flash_step_progress, done, total),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { overallFraction },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp)),
+                        )
+                        val bp = flashVm.currentByteProgress
+                        if (flashVm.isRunning && bp != null && bp.total > 0L) {
+                            val byteFraction = (bp.current.toFloat() / bp.total.toFloat()).coerceIn(0f, 1f)
+                            LinearProgressIndicator(
+                                progress = { byteFraction },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(2.dp)),
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                            Text(
+                                text = "${FormatUtils.formatFileSize(bp.current)} / ${FormatUtils.formatFileSize(bp.total)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Live log console card
+        Surface(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            shape = cardShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
+            border = glassBorder,
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.flash_logs_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    IconButton(
+                        onClick = { flashVm.clearLogs() },
+                        enabled = flashVm.logs.isNotEmpty(),
+                    ) {
+                        Icon(
+                            Icons.Filled.DeleteSweep,
+                            contentDescription = stringResource(R.string.flash_btn_clear_logs),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                if (flashVm.logs.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.flash_logs_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        items(flashVm.logs) { entry ->
+                            val color =
+                                when (entry.level) {
+                                    LogLevel.ERROR -> MaterialTheme.colorScheme.error
+                                    LogLevel.RESULT -> MaterialTheme.colorScheme.primary
+                                    LogLevel.COMMAND -> MaterialTheme.colorScheme.tertiary
+                                    LogLevel.SYSTEM -> MaterialTheme.colorScheme.secondary
+                                    LogLevel.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            Text(
+                                text = "[${entry.formattedTime()}] ${entry.text}",
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = color,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -34,7 +34,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.rhythmcache.dioxamine"
+        applicationId = "com.arundhara.dioxamine"
         minSdk = 24
         targetSdk = 36
         versionCode = 10006
@@ -47,12 +47,12 @@ android {
 
         val currentYear = Calendar.getInstance().get(Calendar.YEAR).toString()
 
-        buildConfigField("String", "APP_NAME", "\"Dioxamine\"")
-        buildConfigField("String", "AUTHOR", "\"rhythmcache\"")
+        buildConfigField("String", "APP_NAME", "\"ReDioxamine\"")
+        buildConfigField("String", "AUTHOR", "\"ArundharaMods (based on rhythmcache/Dioxamine)\"")
         buildConfigField("String", "COPYRIGHT_YEAR", "\"$currentYear\"")
-        buildConfigField("String", "GITHUB_URL", "\"https://github.com/rhythmcache/\"")
+        buildConfigField("String", "GITHUB_URL", "\"https://github.com/Pritam34/\"")
         buildConfigField("String", "TELEGRAM_URL", "\"https://t.me/tr1ple_fault\"")
-        buildConfigField("String", "SOURCE_CODE_URL", "\"https://github.com/rhythmcache/Dioxamine\"")
+        buildConfigField("String", "SOURCE_CODE_URL", "\"https://github.com/Pritam34/ReDioxamine-by-ArundharaMods\"")
         buildConfigField("String", "DOCUMENTATION_URL", "\"https://rhythmcache.github.io/Dioxamine/book/\"")
         buildConfigField("String", "DONATE_URL", "\"https://buymeacoffee.com/triple_fault\"")
         buildConfigField("String", "GITHUB_RELEASES_API_URL", "\"https://api.github.com/repos/rhythmcache/Dioxamine/releases/latest\"")

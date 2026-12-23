@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [debug, release]
+        variant: [debug]
 
     runs-on: ubuntu-latest
 
@@ -78,7 +78,7 @@ jobs:
           set -euo pipefail
 
           SRC=$(find "app/build/outputs/apk/${VARIANT}" -name "*.apk" | head -n1)
-          DEST="app/build/outputs/apk/${VARIANT}/Dioxamine-${SHORT_SHA}-${VARIANT}.apk"
+          DEST="app/build/outputs/apk/${VARIANT}/ReDioxamine-${SHORT_SHA}-${VARIANT}.apk"
 
           cp "$SRC" "$DEST"
 

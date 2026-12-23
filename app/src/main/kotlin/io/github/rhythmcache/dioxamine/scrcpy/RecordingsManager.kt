@@ -9,6 +9,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
 import androidx.core.content.FileProvider
+import io.github.rhythmcache.dioxamine.BuildConfig
 import io.github.rhythmcache.dioxamine.core.AppLogger
 import io.github.rhythmcache.dioxamine.core.FormatUtils
 import kotlinx.coroutines.CancellationException
@@ -31,7 +32,7 @@ data class RecordingInfo(
 object RecordingsManager {
     private const val TAG = "SCRCPY_CLIENT"
     private const val RECORDINGS_DIR = "scrcpy_recordings"
-    const val FILE_PROVIDER_AUTHORITY = "io.github.rhythmcache.dioxamine.fileprovider"
+    const val FILE_PROVIDER_AUTHORITY = "${BuildConfig.APPLICATION_ID}.fileprovider"
 
     val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 

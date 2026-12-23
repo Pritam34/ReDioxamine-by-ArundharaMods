@@ -3,12 +3,14 @@ package io.github.rhythmcache.dioxamine.core
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import io.github.rhythmcache.dioxamine.R
 
 enum class AppTheme(@StringRes val labelRes: Int) {
@@ -87,12 +89,20 @@ private fun ColorScheme.toAmoledScheme(): ColorScheme = copy(
     surfaceContainerHighest = Color(0xFF262626)
 )
 
+val DioxamineShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
 @Composable
 fun DioxamineTheme(
     appTheme: AppTheme = AppTheme.SYSTEM,
-    useMonet: Boolean = false,
+    useMonet: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (appTheme) {
@@ -119,6 +129,7 @@ fun DioxamineTheme(
     CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
         MaterialTheme(
             colorScheme = colorScheme,
+            shapes = DioxamineShapes,
             content = content
         )
     }

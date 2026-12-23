@@ -482,4 +482,58 @@ class FastbootViewModel : ViewModel() {
     ) { client, onInfo, _ ->
         client.rawCommand(wireCommand, onInfo = onInfo).response.ifBlank { null }
     }
+
+    /**
+     * Runs a single suspended Fastboot step under [commandMutex], sharing the active session
+     * with the Actions/Shell tabs so concurrent USB operations cannot collide.
+     */
+    suspend fun <T> executeLocked(
+        opLabel: String,
+        block: suspend (client: FastbootClient, maxChunkSize: Long) -> T,
+    ): T {
+        val client = activeClient() ?: throw FastbootException.Io("No Fastboot device connected")
+        isBusy = true
+        currentOperation = opLabel
+        currentProgress = null
+        return try {
+            commandMutex.withLock {
+                if (session?.client !== client) {
+                    throw FastbootException.Io("Connection closed")
+                }
+                val limit = maxDownloadSize ?: FastbootClient.DEFAULT_CHUNK_SIZE
+                block(client, limit)
+            }
+        } catch (e: FastbootException.Io) {
+            if (session?.deviceId?.startsWith("tcp:") == true) {
+                closeSession()
+            }
+            throw e
+        } finally {
+            isBusy = false
+            currentOperation = null
+            currentProgress = null
+        }
+    }
+
+    /**
+     * Waits for a Fastboot device (USB or TCP) to reconnect after `reboot bootloader` or
+     * `reboot fastboot` (FastbootD). Triggers [connect] if a device enumerates without an active session.
+     */
+    suspend fun waitForReconnect(timeoutMs: Long = 60_000L): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (isConnected) return true
+            val candidate = devices.keys.firstOrNull()
+            if (candidate != null && pendingConnectDeviceId == null) {
+                connect(candidate)
+            }
+            delay(750)
+        }
+        return isConnected
+    }
+
+    /** Appends an entry into the shared Fastboot log console as well as the Flash tab. */
+    fun logExternal(level: LogLevel, text: String) {
+        log(level, text)
+    }
 }

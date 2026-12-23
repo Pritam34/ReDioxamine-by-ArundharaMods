@@ -80,7 +80,7 @@ fun SettingsScreen(vm: AdbViewModel) {
     }
 
     var useMonet by remember {
-        mutableStateOf(prefs.getBoolean("use_monet", false))
+        mutableStateOf(prefs.getBoolean("use_monet", true))
     }
 
     var loggingEnabled by remember {
@@ -857,7 +857,7 @@ fun SettingsScreen(vm: AdbViewModel) {
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "DI",
+                                text = "RE",
                                 style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 3.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -871,7 +871,7 @@ fun SettingsScreen(vm: AdbViewModel) {
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "XAMINE",
+                                text = "DIOXAMINE",
                                 style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 3.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary

@@ -1,13 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Dioxamine</string>
+    <string name="app_name">ReDioxamine</string>
 
     <!-- Navigation Tabs -->
     <string name="tab_adb">ADB</string>
     <string name="tab_scrcpy">scrcpy</string>
     <string name="tab_fastboot">Fastboot</string>
     <string name="tab_plugins">Plugins</string>
+    <string name="tab_flash">Flash</string>
     <string name="tab_settings">Settings</string>
+
+    <!-- Flash Script Tab -->
+    <string name="flash_tab_title">ROM Script Flasher</string>
+    <string name="flash_select_folder">Select ROM Folder</string>
+    <string name="flash_change_folder">Change Folder</string>
+    <string name="flash_no_folder">Select an extracted Fastboot ROM folder containing a .sh script.</string>
+    <string name="flash_no_scripts">No .sh scripts found in the selected folder.</string>
+    <string name="flash_select_script">Select Script</string>
+    <string name="flash_btn_start">Flash Script</string>
+    <string name="flash_btn_stop">Stop</string>
+    <string name="flash_btn_clear_logs">Clear Logs</string>
+    <string name="flash_no_device">Connect a device in Fastboot mode first (via USB OTG or TCP).</string>
+    <string name="flash_connected_device">Connected: %1$s</string>
+    <string name="flash_steps_summary">%1$d commands parsed</string>
+    <string name="flash_missing_files_warning">Missing image files: %1$s</string>
+    <string name="flash_logs_title">Output Log</string>
+    <string name="flash_logs_empty">Script output will appear here.</string>
+    <string name="flash_step_progress">Step %1$d / %2$d</string>
+    <string name="flash_status_idle">Ready</string>
+    <string name="flash_status_running">Flashing…</string>
+    <string name="flash_status_completed">Completed</string>
+    <string name="flash_status_failed">Failed</string>
+    <string name="flash_status_cancelled">Stopped</string>
 
     <!-- ADB Tab -->
     <string name="adb_subtab_builtin">Built-in</string>
@@ -431,7 +455,7 @@
 
     <!-- Local ADB Detection -->
     <string name="local_adb_detected_title">Local ADB Detected</string>
-    <string name="local_adb_detected_msg">Dioxamine detected that local wireless ADB is active on port %1$d. Would you like to connect to this device?</string>
+    <string name="local_adb_detected_msg">ReDioxamine detected that local wireless ADB is active on port %1$d. Would you like to connect to this device?</string>
 
     <!-- File Manager Additions -->
     <string name="file_manager_push_file">Push File</string>
@@ -971,9 +995,9 @@
     <string name="settings_keep_alive_title">Keep Alive</string>
     <string name="settings_keep_alive_desc">Keep background service active to maintain connections when app is minimized</string>
     <string name="notification_channel_keep_alive_name">Keep Alive Service</string>
-    <string name="notification_channel_keep_alive_desc">Notification displayed while Dioxamine is kept alive in background</string>
-    <string name="notification_keep_alive_title">Dioxamine Keep Alive</string>
-    <string name="notification_keep_alive_text">Dioxamine is active in the background</string>
+    <string name="notification_channel_keep_alive_desc">Notification displayed while ReDioxamine is kept alive in background</string>
+    <string name="notification_keep_alive_title">ReDioxamine Keep Alive</string>
+    <string name="notification_keep_alive_text">ReDioxamine is active in the background</string>
     <string name="notification_keep_alive_no_devices">No devices connected &#8226; Active in background</string>
     <plurals name="notification_adb_devices">
         <item quantity="one">%1$d ADB device connected</item>

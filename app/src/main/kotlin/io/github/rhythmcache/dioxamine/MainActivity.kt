@@ -10,18 +10,32 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModel
@@ -31,10 +45,13 @@ import io.github.rhythmcache.dioxamine.core.*
 import io.github.rhythmcache.dioxamine.fastboot.FastbootScreen
 import io.github.rhythmcache.dioxamine.fastboot.FastbootViewModel
 import io.github.rhythmcache.dioxamine.fastboot.ListenForFastbootDevices
+import io.github.rhythmcache.dioxamine.flash.FlashScriptScreen
+import io.github.rhythmcache.dioxamine.flash.FlashScriptViewModel
 import io.github.rhythmcache.dioxamine.scrcpy.ScrcpyScreen
 import io.github.rhythmcache.dioxamine.scrcpy.ScrcpyViewModel
 import io.github.rhythmcache.dioxamine.settings.SettingsScreen
 import io.github.rhythmcache.dioxamine.plugin.PluginsScreen
+import kotlinx.coroutines.launch
 import io.github.rhythmcache.adb.AdbDeviceMode
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -50,6 +67,7 @@ enum class Tab(@StringRes val labelRes: Int, val icon: androidx.compose.ui.graph
     SCRCPY(R.string.tab_scrcpy, Icons.AutoMirrored.Filled.ScreenShare),
     FASTBOOT(R.string.tab_fastboot, Icons.Filled.Bolt),
     PLUGINS(R.string.tab_plugins, Icons.Filled.Extension),
+    FLASH(R.string.tab_flash, Icons.Filled.SystemUpdate),
     SETTINGS(R.string.tab_settings, Icons.Filled.Settings)
 }
 
@@ -101,7 +119,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             var currentUseMonet by remember {
-                mutableStateOf(prefsState.getBoolean("use_monet", false))
+                mutableStateOf(prefsState.getBoolean("use_monet", true))
             }
 
             DisposableEffect(Unit) {
@@ -110,7 +128,7 @@ class MainActivity : AppCompatActivity() {
                         currentAppTheme = runCatching { AppTheme.valueOf(prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM") }
                             .getOrDefault(AppTheme.SYSTEM)
                     } else if (key == "use_monet") {
-                        currentUseMonet = prefs.getBoolean("use_monet", false)
+                        currentUseMonet = prefs.getBoolean("use_monet", true)
                     }
                 }
                 prefsState.registerOnSharedPreferenceChangeListener(listener)
@@ -127,7 +145,8 @@ class MainActivity : AppCompatActivity() {
 @Composable
 fun DioxamineApp(keyDir: File) {
     val context = LocalContext.current
-    var selectedTab by rememberSaveable { mutableStateOf(Tab.ADB) }
+    val tabs = Tab.entries
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size })
     val vm: AdbViewModel = viewModel(factory = object : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -135,6 +154,7 @@ fun DioxamineApp(keyDir: File) {
         }
     })
     val fastbootVm: FastbootViewModel = viewModel()
+    val flashVm: FlashScriptViewModel = viewModel()
     val scrcpyVm: ScrcpyViewModel = viewModel()
 
     val coroutineScope = rememberCoroutineScope()
@@ -189,11 +209,10 @@ fun DioxamineApp(keyDir: File) {
         derivedStateOf { imeInsets.getBottom(density) > 0 }
     }
     val isFullScreen = isScrcpyFullScreen || isPluginActive
-    val hideBottomBar = isFullScreen || isImeVisible
 
     // Navigate back to ADB home tab before exiting app
-    BackHandler(enabled = selectedTab != Tab.ADB && !hideBottomBar) {
-        selectedTab = Tab.ADB
+    BackHandler(enabled = pagerState.currentPage != Tab.ADB.ordinal && !isFullScreen) {
+        coroutineScope.launch { pagerState.animateScrollToPage(Tab.ADB.ordinal) }
     }
 
     // Exit Scrcpy fullscreen on back gesture
@@ -201,59 +220,158 @@ fun DioxamineApp(keyDir: File) {
         isScrcpyFullScreen = false
     }
 
-    Scaffold(
-        bottomBar = {
-            if (!hideBottomBar) {
-                NavigationBar {
-                    Tab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = selectedTab == tab,
-                            onClick = { selectedTab = tab },
-                            icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
-                            label = { Text(stringResource(tab.labelRes)) }
-                        )
-                    }
+    val ambientBrush = Brush.verticalGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+            MaterialTheme.colorScheme.background,
+            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.06f),
+        ),
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ambientBrush),
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                if (!isFullScreen) {
+                    GlassTopTabBar(
+                        tabs = tabs,
+                        selectedIndex = pagerState.currentPage,
+                        onSelectTab = { index ->
+                            coroutineScope.launch { pagerState.animateScrollToPage(index) }
+                        },
+                    )
+                }
+            },
+        ) { padding ->
+            val layoutDirection = LocalLayoutDirection.current
+            val contentPadding = remember(padding, isImeVisible, layoutDirection) {
+                if (isImeVisible) {
+                    PaddingValues(
+                        start = padding.calculateStartPadding(layoutDirection),
+                        top = padding.calculateTopPadding(),
+                        end = padding.calculateEndPadding(layoutDirection),
+                        bottom = 0.dp,
+                    )
+                } else {
+                    padding
+                }
+            }
+            HorizontalPager(
+                state = pagerState,
+                userScrollEnabled = !isFullScreen,
+                beyondViewportPageCount = 1,
+                modifier = if (isFullScreen) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier
+                        .padding(contentPadding)
+                        .consumeWindowInsets(contentPadding)
+                        .fillMaxSize()
+                },
+            ) { page ->
+                when (tabs[page]) {
+                    Tab.ADB -> AdbScreen(vm)
+                    Tab.SCRCPY -> ScrcpyScreen(vm, scrcpyVm = scrcpyVm, onFullScreenChange = { isScrcpyFullScreen = it })
+                    Tab.FASTBOOT -> FastbootScreen(fastbootVm)
+                    Tab.PLUGINS -> PluginsScreen(
+                        vm = vm,
+                        fastbootVm = fastbootVm,
+                        pluginRepo = pluginRepo,
+                        permissionGate = permissionGate,
+                        dialogGate = dialogGate,
+                        safBridge = safBridge,
+                        onPluginActiveChange = { isPluginActive = it },
+                    )
+                    Tab.FLASH -> FlashScriptScreen(fastbootVm = fastbootVm, flashVm = flashVm)
+                    Tab.SETTINGS -> SettingsScreen(vm)
                 }
             }
         }
-    ) { padding ->
-        val layoutDirection = LocalLayoutDirection.current
-        val contentPadding = remember(padding, isImeVisible, layoutDirection) {
-            if (isImeVisible) {
-                PaddingValues(
-                    start = padding.calculateStartPadding(layoutDirection),
-                    top = padding.calculateTopPadding(),
-                    end = padding.calculateEndPadding(layoutDirection),
-                    bottom = 0.dp
-                )
-            } else {
-                padding
-            }
-        }
-        Box(
-            modifier = if (isFullScreen) {
-                Modifier.fillMaxSize()
-            } else {
-                Modifier
-                    .padding(contentPadding)
-                    .consumeWindowInsets(contentPadding)
-                    .fillMaxSize()
-            }
+    }
+}
+
+@Composable
+private fun GlassTopTabBar(
+    tabs: List<Tab>,
+    selectedIndex: Int,
+    onSelectTab: (Int) -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    LaunchedEffect(selectedIndex) {
+        val approxItemWidthPx = 220
+        val target = (selectedIndex * approxItemWidthPx - approxItemWidthPx).coerceAtLeast(0)
+        scrollState.animateScrollTo(target)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            tonalElevation = 4.dp,
         ) {
-            when (selectedTab) {
-                Tab.ADB -> AdbScreen(vm)
-                Tab.SCRCPY -> ScrcpyScreen(vm, scrcpyVm = scrcpyVm, onFullScreenChange = { isScrcpyFullScreen = it })
-                Tab.FASTBOOT -> FastbootScreen(fastbootVm)
-                Tab.PLUGINS -> PluginsScreen(
-                    vm = vm,
-                    fastbootVm = fastbootVm,
-                    pluginRepo = pluginRepo,
-                    permissionGate = permissionGate,
-                    dialogGate = dialogGate,
-                    safBridge = safBridge,
-                    onPluginActiveChange = { isPluginActive = it }
-                )
-                Tab.SETTINGS -> SettingsScreen(vm)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(scrollState)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val selected = index == selectedIndex
+                    val bgColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
+                        } else {
+                            Color.Transparent
+                        },
+                        animationSpec = tween(durationMillis = 200),
+                        label = "tabBg",
+                    )
+                    val contentColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = tween(durationMillis = 200),
+                        label = "tabContent",
+                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(bgColor)
+                            .clickable { onSelectTab(index) }
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = stringResource(tab.labelRes),
+                            tint = contentColor,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(tab.labelRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = contentColor,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
