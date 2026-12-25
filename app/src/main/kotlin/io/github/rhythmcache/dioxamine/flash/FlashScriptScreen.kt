@@ -92,9 +92,9 @@ fun FlashScriptScreen(
         BorderStroke(
             1.dp,
             if (isDark) {
-                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f)
+                androidx.compose.ui.graphics.Color(0xFFFFB4D2).copy(alpha = 0.14f)
             } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.70f)
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
             },
         )
 

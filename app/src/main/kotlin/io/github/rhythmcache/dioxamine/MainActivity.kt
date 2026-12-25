@@ -317,9 +317,9 @@ private fun GlassTopTabBar(
         Color.White.copy(alpha = 0.90f)
     }
     val glassBorderColor = if (isDark) {
-        Color.White.copy(alpha = 0.10f)
+        Color(0xFFFFB4D2).copy(alpha = 0.16f)
     } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.70f)
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
     }
 
     Column(
