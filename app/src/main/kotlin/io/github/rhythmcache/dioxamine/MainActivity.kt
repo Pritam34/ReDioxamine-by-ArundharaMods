@@ -10,15 +10,25 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -31,8 +41,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -267,6 +279,13 @@ fun DioxamineApp(keyDir: File) {
                 state = pagerState,
                 userScrollEnabled = !isFullScreen,
                 beyondViewportPageCount = 1,
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapAnimationSpec = spring(
+                        dampingRatio = 0.72f,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                ),
                 modifier = if (isFullScreen) {
                     Modifier.fillMaxSize()
                 } else {
@@ -325,23 +344,38 @@ private fun GlassTopTabBar(
     selectedIndex: Int,
     onSelectTab: (Int) -> Unit,
 ) {
-    val scrollState = rememberScrollState()
-    LaunchedEffect(selectedIndex) {
-        val approxItemWidthPx = 220
-        val target = (selectedIndex * approxItemWidthPx - approxItemWidthPx).coerceAtLeast(0)
-        scrollState.animateScrollTo(target)
-    }
-
     val isDark = LocalDarkTheme.current
-    val glassColor = if (isDark) {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
+    val dockBg = if (isDark) {
+        Brush.horizontalGradient(
+            colors = listOf(
+                Color(0xFF28121C).copy(alpha = 0.90f),
+                Color(0xFF1D0D15).copy(alpha = 0.92f),
+                Color(0xFF28121C).copy(alpha = 0.90f),
+            ),
+        )
     } else {
-        Color.White.copy(alpha = 0.90f)
+        Brush.horizontalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.94f),
+                Color(0xFFFFF0F5).copy(alpha = 0.96f),
+                Color.White.copy(alpha = 0.94f),
+            ),
+        )
     }
-    val glassBorderColor = if (isDark) {
-        Color(0xFFFFB4D2).copy(alpha = 0.16f)
+    val dockBorder = if (isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFFFF9EC2).copy(alpha = 0.30f),
+                Color(0xFFFFB4D2).copy(alpha = 0.10f),
+            ),
+        )
     } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White,
+                Color(0xFFEEC6D6).copy(alpha = 0.85f),
+            ),
+        )
     }
 
     BoxWithConstraints(
@@ -390,14 +424,14 @@ private fun GlassTopTabBar(
 
                 val badgeBg = Brush.horizontalGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.12f),
-                        MaterialTheme.colorScheme.tertiary.copy(alpha = if (isDark) 0.16f else 0.10f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.24f else 0.13f),
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = if (isDark) 0.18f else 0.11f),
                     ),
                 )
                 val badgeBorder = Brush.horizontalGradient(
                     colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.60f),
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.40f),
                     ),
                 )
                 Row(
@@ -429,67 +463,128 @@ private fun GlassTopTabBar(
                     )
                 }
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(GoldenRatio.RadiusXl),
-                color = glassColor,
-                border = BorderStroke(1.dp, glassBorderColor),
-                shadowElevation = if (isDark) 0.dp else 4.dp,
+
+            // Dynamic glowing expanding-pill dock — zero clipped text on phones, full labels on tablets
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = if (isDark) 8.dp else 10.dp,
+                        shape = RoundedCornerShape(GoldenRatio.RadiusXl),
+                        ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                    )
+                    .clip(RoundedCornerShape(GoldenRatio.RadiusXl))
+                    .background(dockBg)
+                    .border(width = 1.dp, brush = dockBorder, shape = RoundedCornerShape(GoldenRatio.RadiusXl))
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(scrollState)
-                        .padding(horizontal = GoldenRatio.SpaceXs, vertical = GoldenRatio.SpaceXs),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = if (isWide) {
                         Arrangement.spacedBy(GoldenRatio.SpaceSm, Alignment.CenterHorizontally)
                     } else {
-                        Arrangement.spacedBy(4.dp)
+                        Arrangement.SpaceBetween
                     },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { index, tab ->
                         val selected = index == selectedIndex
-                        val bgColor by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                Color.Transparent
-                            },
-                            animationSpec = tween(durationMillis = 200),
-                            label = "tabBg",
+                        val pillScale by animateFloatAsState(
+                            targetValue = if (selected) 1.0f else 0.94f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                            label = "pillScale",
                         )
-                        val contentColor by animateColorAsState(
+                        val iconColor by animateColorAsState(
                             targetValue = if (selected) {
                                 Color.White
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            animationSpec = tween(durationMillis = 200),
-                            label = "tabContent",
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "iconColor",
                         )
-                        Row(
+                        val hPad by animateDpAsState(
+                            targetValue = if (selected || isWide) GoldenRatio.SpaceMd else 11.dp,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                            label = "tabPad",
+                        )
+                        val activeGradient = Brush.horizontalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.tertiary,
+                            ),
+                        )
+
+                        Box(
                             modifier = Modifier
+                                .graphicsLayer {
+                                    scaleX = pillScale
+                                    scaleY = pillScale
+                                }
+                                .then(
+                                    if (selected) {
+                                        Modifier.shadow(
+                                            elevation = 6.dp,
+                                            shape = RoundedCornerShape(GoldenRatio.RadiusLg),
+                                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .clip(RoundedCornerShape(GoldenRatio.RadiusLg))
-                                .background(bgColor)
-                                .clickable { onSelectTab(index) }
-                                .padding(horizontal = GoldenRatio.SpaceMd, vertical = GoldenRatio.SpaceSm),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(GoldenRatio.SpaceXs),
+                                .then(
+                                    if (selected) {
+                                        Modifier.background(activeGradient)
+                                    } else {
+                                        Modifier.background(Color.Transparent)
+                                    },
+                                )
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { onSelectTab(index) }
+                                .padding(horizontal = hPad, vertical = GoldenRatio.SpaceSm),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = stringResource(tab.labelRes),
-                                tint = contentColor,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = stringResource(tab.labelRes),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = contentColor,
-                                maxLines = 1,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(if (selected || isWide) 6.dp else 0.dp),
+                            ) {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = stringResource(tab.labelRes),
+                                    tint = iconColor,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                                AnimatedVisibility(
+                                    visible = selected || isWide,
+                                    enter = expandHorizontally(
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        ),
+                                    ) + fadeIn(),
+                                    exit = shrinkHorizontally(
+                                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                    ) + fadeOut(),
+                                ) {
+                                    Text(
+                                        text = stringResource(tab.labelRes),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = iconColor,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
