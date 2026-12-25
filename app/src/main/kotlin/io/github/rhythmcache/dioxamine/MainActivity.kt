@@ -276,21 +276,43 @@ fun DioxamineApp(keyDir: File) {
                         .fillMaxSize()
                 },
             ) { page ->
-                when (tabs[page]) {
-                    Tab.ADB -> AdbScreen(vm)
-                    Tab.SCRCPY -> ScrcpyScreen(vm, scrcpyVm = scrcpyVm, onFullScreenChange = { isScrcpyFullScreen = it })
-                    Tab.FASTBOOT -> FastbootScreen(fastbootVm)
-                    Tab.PLUGINS -> PluginsScreen(
-                        vm = vm,
-                        fastbootVm = fastbootVm,
-                        pluginRepo = pluginRepo,
-                        permissionGate = permissionGate,
-                        dialogGate = dialogGate,
-                        safBridge = safBridge,
-                        onPluginActiveChange = { isPluginActive = it },
-                    )
-                    Tab.FLASH -> FlashScriptScreen(fastbootVm = fastbootVm, flashVm = flashVm)
-                    Tab.SETTINGS -> SettingsScreen(vm)
+                val tab = tabs[page]
+                val maxPaneWidth = if (tab == Tab.FLASH || tab == Tab.SCRCPY || isFullScreen) {
+                    GoldenRatio.MaxContentWidth
+                } else {
+                    GoldenRatio.MaxSinglePaneWidth
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Box(
+                        modifier = if (isFullScreen) {
+                            Modifier.fillMaxSize()
+                        } else {
+                            Modifier
+                                .fillMaxHeight()
+                                .widthIn(max = maxPaneWidth)
+                                .fillMaxWidth()
+                        },
+                    ) {
+                        when (tab) {
+                            Tab.ADB -> AdbScreen(vm)
+                            Tab.SCRCPY -> ScrcpyScreen(vm, scrcpyVm = scrcpyVm, onFullScreenChange = { isScrcpyFullScreen = it })
+                            Tab.FASTBOOT -> FastbootScreen(fastbootVm)
+                            Tab.PLUGINS -> PluginsScreen(
+                                vm = vm,
+                                fastbootVm = fastbootVm,
+                                pluginRepo = pluginRepo,
+                                permissionGate = permissionGate,
+                                dialogGate = dialogGate,
+                                safBridge = safBridge,
+                                onPluginActiveChange = { isPluginActive = it },
+                            )
+                            Tab.FLASH -> FlashScriptScreen(fastbootVm = fastbootVm, flashVm = flashVm)
+                            Tab.SETTINGS -> SettingsScreen(vm)
+                        }
+                    }
                 }
             }
         }
@@ -322,141 +344,153 @@ private fun GlassTopTabBar(
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
     }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .statusBarsPadding(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Row(
+        val isWide = maxWidth >= GoldenRatio.TabletBreakpoint
+        Column(
             modifier = Modifier
+                .widthIn(max = GoldenRatio.MaxContentWidth)
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = buildAnnotatedString {
-                    withStyle(
-                        SpanStyle(
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
-                    ) {
-                        append("Re")
-                    }
-                    withStyle(
-                        SpanStyle(
-                            color = MaterialTheme.colorScheme.onBackground,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    ) {
-                        append("Dioxamine")
-                    }
-                },
-                fontSize = 18.sp,
-                letterSpacing = 0.2.sp,
-            )
-
-            val badgeBg = Brush.horizontalGradient(
-                colors = listOf(
-                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.12f),
-                    MaterialTheme.colorScheme.tertiary.copy(alpha = if (isDark) 0.16f else 0.10f),
-                ),
-            )
-            val badgeBorder = Brush.horizontalGradient(
-                colors = listOf(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
-                ),
-            )
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(badgeBg)
-                    .border(width = 1.dp, brush = badgeBorder, shape = RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-                Text(
-                    text = "ARUNDHARA MODS",
-                    fontSize = 10.sp,
-                    letterSpacing = 1.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isDark) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                    maxLines = 1,
-                )
-            }
-        }
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
-            color = glassColor,
-            border = BorderStroke(1.dp, glassBorderColor),
-            shadowElevation = if (isDark) 0.dp else 4.dp,
+                .padding(horizontal = GoldenRatio.SpaceMd, vertical = GoldenRatio.SpaceSm),
+            verticalArrangement = Arrangement.spacedBy(GoldenRatio.SpaceSm),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(scrollState)
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(horizontal = GoldenRatio.SpaceXs, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                tabs.forEachIndexed { index, tab ->
-                    val selected = index == selectedIndex
-                    val bgColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            Color.Transparent
-                        },
-                        animationSpec = tween(durationMillis = 200),
-                        label = "tabBg",
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            Color.White
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(durationMillis = 200),
-                        label = "tabContent",
-                    )
-                    Row(
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(
+                            SpanStyle(
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.ExtraBold,
+                            ),
+                        ) {
+                            append("Re")
+                        }
+                        withStyle(
+                            SpanStyle(
+                                color = MaterialTheme.colorScheme.onBackground,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        ) {
+                            append("Dioxamine")
+                        }
+                    },
+                    fontSize = if (isWide) 21.sp else 19.sp,
+                    letterSpacing = 0.2.sp,
+                )
+
+                val badgeBg = Brush.horizontalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.12f),
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = if (isDark) 0.16f else 0.10f),
+                    ),
+                )
+                val badgeBorder = Brush.horizontalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+                    ),
+                )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(badgeBg)
+                        .border(width = 1.dp, brush = badgeBorder, shape = RoundedCornerShape(50))
+                        .padding(horizontal = GoldenRatio.SpaceMd, vertical = GoldenRatio.SpaceXs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(GoldenRatio.SpaceXs),
+                ) {
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(bgColor)
-                            .clickable { onSelectTab(index) }
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = stringResource(tab.labelRes),
-                            tint = contentColor,
-                            modifier = Modifier.size(18.dp),
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                    Text(
+                        text = "ARUNDHARA MODS",
+                        fontSize = 10.sp,
+                        letterSpacing = 1.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isDark) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        maxLines = 1,
+                    )
+                }
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(GoldenRatio.RadiusXl),
+                color = glassColor,
+                border = BorderStroke(1.dp, glassBorderColor),
+                shadowElevation = if (isDark) 0.dp else 4.dp,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(scrollState)
+                        .padding(horizontal = GoldenRatio.SpaceXs, vertical = GoldenRatio.SpaceXs),
+                    horizontalArrangement = if (isWide) {
+                        Arrangement.spacedBy(GoldenRatio.SpaceSm, Alignment.CenterHorizontally)
+                    } else {
+                        Arrangement.spacedBy(4.dp)
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        val selected = index == selectedIndex
+                        val bgColor by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                Color.Transparent
+                            },
+                            animationSpec = tween(durationMillis = 200),
+                            label = "tabBg",
                         )
-                        Text(
-                            text = stringResource(tab.labelRes),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = contentColor,
-                            maxLines = 1,
+                        val contentColor by animateColorAsState(
+                            targetValue = if (selected) {
+                                Color.White
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = tween(durationMillis = 200),
+                            label = "tabContent",
                         )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(GoldenRatio.RadiusLg))
+                                .background(bgColor)
+                                .clickable { onSelectTab(index) }
+                                .padding(horizontal = GoldenRatio.SpaceMd, vertical = GoldenRatio.SpaceSm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(GoldenRatio.SpaceXs),
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = stringResource(tab.labelRes),
+                                tint = contentColor,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = stringResource(tab.labelRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = contentColor,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }

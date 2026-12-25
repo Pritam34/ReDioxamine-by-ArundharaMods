@@ -13,7 +13,8 @@
     <!-- Flash Script Tab -->
     <string name="flash_tab_title">ROM Script Flasher</string>
     <string name="flash_select_folder">Select ROM Folder</string>
-    <string name="flash_change_folder">Change Folder</string>
+    <string name="flash_btn_browse">Browse</string>
+    <string name="flash_change_folder">Change</string>
     <string name="flash_no_folder">Select an extracted Fastboot ROM folder containing a .sh script.</string>
     <string name="flash_no_scripts">No .sh scripts found in the selected folder.</string>
     <string name="flash_select_script">Select Script</string>

@@ -10,7 +10,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.rhythmcache.dioxamine.R
 
 enum class AppTheme(@StringRes val labelRes: Int) {
@@ -100,11 +103,69 @@ private fun ColorScheme.toAmoledScheme(): ColorScheme = copy(
 )
 
 val DioxamineShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraSmall = RoundedCornerShape(GoldenRatio.RadiusSm),
+    small = RoundedCornerShape(GoldenRatio.RadiusMd),
+    medium = RoundedCornerShape(GoldenRatio.RadiusLg),
+    large = RoundedCornerShape(GoldenRatio.RadiusLg),
+    extraLarge = RoundedCornerShape(GoldenRatio.RadiusXl),
+)
+
+// Typography scaled closely along the Fibonacci / golden-ratio progression (11 -> 13 -> 16 -> 21 -> 26 -> 34 sp)
+val DioxamineTypography = Typography(
+    displaySmall = TextStyle(
+        fontSize = 34.sp,
+        lineHeight = 42.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp,
+    ),
+    headlineMedium = TextStyle(
+        fontSize = 26.sp,
+        lineHeight = 34.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.25).sp,
+    ),
+    titleLarge = TextStyle(
+        fontSize = 21.sp,
+        lineHeight = 28.sp,
+        fontWeight = FontWeight.SemiBold,
+    ),
+    titleMedium = TextStyle(
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.SemiBold,
+    ),
+    titleSmall = TextStyle(
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.SemiBold,
+    ),
+    bodyLarge = TextStyle(
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+    ),
+    bodyMedium = TextStyle(
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
+    ),
+    bodySmall = TextStyle(
+        fontSize = 11.5.sp,
+        lineHeight = 16.sp,
+    ),
+    labelLarge = TextStyle(
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        fontWeight = FontWeight.Medium,
+    ),
+    labelMedium = TextStyle(
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Medium,
+    ),
+    labelSmall = TextStyle(
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        fontWeight = FontWeight.Medium,
+    ),
 )
 
 val LocalDarkTheme = staticCompositionLocalOf { false }
@@ -140,6 +201,7 @@ fun DioxamineTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             shapes = DioxamineShapes,
+            typography = DioxamineTypography,
             content = content
         )
     }

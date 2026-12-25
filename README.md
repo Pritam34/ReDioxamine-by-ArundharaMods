@@ -1,6 +1,31 @@
-# Dioxamine
+# ReDioxamine by ArundharaMods
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_512.png" width="128" height="128" alt="Dioxamine" align="right" />
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_512.png" width="128" height="128" alt="ReDioxamine" align="right" />
+
+**ReDioxamine** is a customized fork of [rhythmcache/Dioxamine](https://github.com/rhythmcache/Dioxamine) by **ArundharaMods** (`com.arundhara.dioxamine`). It lets you run ADB, Scrcpy, Fastboot, and automated **`.sh` Fastboot ROM flashing scripts** directly from your Android phone, tall device, or tablet—with a golden-ratio (`φ = 1.618`) adaptive UI, top swipeable frosted-glass tab bar, stylish **• ARUNDHARA MODS** badge, **BGMI Pink** default theme (switchable with **Material You** in Settings), and red launcher icon.
+
+<table align="center">
+  <tr>
+    <th align="center">BGMI Pink (Light)</th>
+    <th align="center">Flash .sh Tab (Dark)</th>
+    <th align="center">HyperOS Light</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/screenshots/redioxamine_bgmi_pink_light.png" width="210" alt="ReDioxamine BGMI Pink Light" /></td>
+    <td align="center"><img src="assets/screenshots/redioxamine_flash_dark.png" width="210" alt="ReDioxamine Flash Script Tab Dark" /></td>
+    <td align="center"><img src="assets/screenshots/redioxamine_hyperos_light.png" width="210" alt="ReDioxamine HyperOS Light" /></td>
+  </tr>
+</table>
+
+### What's New in ReDioxamine
+- **Automated `.sh` ROM Script Flasher (`Flash` tab):** Pick an extracted Fastboot ROM folder, auto-detect `.sh` scripts (`flash_all.sh`, `flash-all.sh`, etc.), verify missing images before flashing, stream directly to `fastboot-kt`, handle `reboot bootloader` / `reboot fastboot` (FastbootD) reconnects, and view live step + byte progress.
+- **Golden-Ratio Adaptive UI (`φ = 1.618`):** Fibonacci spacing (`5 / 8 / 13 / 21 / 34 dp`), harmonious rounded radii, golden-ratio typography scale, centered max-width containers on tablets/wide screens, and a **38.2% / 61.8% two-pane split** on tablets (`>= 600dp`) inside the `Flash` tab.
+- **BGMI Pink Theme + Material You Switcher:** Vibrant `#D41463` / `#F5567C` / `#FF6B9D` default palette across Light (`#FFF5F8`), Dark (`#12060B`), and AMOLED (`#000000`), switchable anytime with **Material You** in `Settings → Theme → UI Style`.
+- **Top Frosted-Glass Swipe Tabs + Red Icon:** Tabs moved to the top (`ADB` → `scrcpy` → `Fastboot` → `Plugins` → `Flash` → `Settings`) with smooth horizontal swiping (`HorizontalPager`), stylish **Re**`Dioxamine` header, **• ARUNDHARA MODS** pill badge, and crimson/red app icon & splash screen.
+
+---
+
+# Dioxamine (Upstream)
 
 Dioxamine lets you run ADB, Scrcpy, and Fastboot directly from your Android phone or tablet. Connect another device via [USB OTG](https://en.wikipedia.org/wiki/USB_On-The-Go) or [Wireless ADB (Wi-Fi)](https://rhythmcache.github.io/Dioxamine/book/user-guide/connecting-devices.html) to mirror screens with full touch control, flash partitions, sideload, unlock bootloaders, manage files and apps, or run custom plugins. No PC or root required.
 
