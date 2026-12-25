@@ -38,7 +38,7 @@ jobs:
 
   build:
     needs: extract-version
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +96,7 @@ jobs:
 
           SRC=$(find "app/build/outputs/apk/release" -name "*.apk" | head -n1)
 
-          DEST="app/build/outputs/apk/release/Dioxamine-v${VERSION}-release.apk"
+          DEST="app/build/outputs/apk/release/ReDioxamine-v${VERSION}-release.apk"
 
           cp "$SRC" "$DEST"
 
@@ -160,17 +160,18 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ -f "assets/changelogs/${VERSION_CODE}.txt" ]; then
-            CHANGELOG_FILE="assets/changelogs/${VERSION_CODE}.txt"
-          else
-            CHANGELOG_FILE=""
-          fi
-
           {
             echo "body<<CHANGELOG_EOF"
-            if [ -n "$CHANGELOG_FILE" ] && [ -f "$CHANGELOG_FILE" ]; then
-              cat "$CHANGELOG_FILE"
-            fi
+            echo "ReDioxamine v${{ needs.extract-version.outputs.version_name }} by ArundharaMods — signed stable release."
+            echo ""
+            echo "### Highlights"
+            echo "- **BGMI Pink** default UI palette (\`#D41463\` / \`#F5567C\` / \`#FF6B9D\`) — switchable with **Material You** in \`Settings → Theme → UI Style\`"
+            echo "- **Golden-Ratio (\`φ = 1.618\`) Adaptive UI** — Fibonacci spacing/typography, centered tablet containers, and a **38.2% / 61.8% two-pane split** on tablets (\`>= 600dp\`)"
+            echo "- **Bouncy Expanding-Pill Top Dock** — all 6 tabs fit cleanly with zero clipped text and spring bounce physics"
+            echo "- **Automated \`.sh\` ROM Script Flasher (\`Flash\` tab)** — folder picker, auto script detection, missing-image check, live progress, and FastbootD reconnect"
+            echo "- Stylish **ReDioxamine** header with **• ARUNDHARA MODS** pill badge, red launcher icon & splash screen"
+            echo ""
+            echo "Based on [rhythmcache/Dioxamine](https://github.com/rhythmcache/Dioxamine) (Apache-2.0)."
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -178,7 +179,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
-          name: Dioxamine v${{ needs.extract-version.outputs.version_name }}
+          name: ReDioxamine v${{ needs.extract-version.outputs.version_name }} by ArundharaMods
           body: ${{ steps.changelog.outputs.body }}
           files: |
             release-apk/*.apk
