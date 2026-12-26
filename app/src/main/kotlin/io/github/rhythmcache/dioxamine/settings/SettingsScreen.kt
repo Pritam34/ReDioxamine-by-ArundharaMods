@@ -144,6 +144,7 @@ fun SettingsScreen(vm: AdbViewModel) {
     var showClearLogsDialog by remember { mutableStateOf(false) }
     var isCheckingUpdate by remember { mutableStateOf(false) }
     var updateDialogRelease by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var showDonateDialog by remember { mutableStateOf(false) }
 
     val openUrl = { url: String ->
         if (url.isNotBlank()) {
@@ -428,30 +429,32 @@ fun SettingsScreen(vm: AdbViewModel) {
                             }
                         }
 
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        if (BuildConfig.TRANSLATION_URL.isNotBlank()) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { openUrl(BuildConfig.TRANSLATION_URL) }
-                                .padding(vertical = 6.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.OpenInNew,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                stringResource(R.string.settings_language_contribute),
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    textDecoration = TextDecoration.Underline
-                                ),
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { openUrl(BuildConfig.TRANSLATION_URL) }
+                                    .padding(vertical = 6.dp, horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    stringResource(R.string.settings_language_contribute),
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        textDecoration = TextDecoration.Underline
+                                    ),
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
         }
 
@@ -935,14 +938,16 @@ fun SettingsScreen(vm: AdbViewModel) {
                                     tint = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            Spacer(Modifier.width(16.dp))
-                            IconButton(onClick = { openUrl(BuildConfig.TELEGRAM_URL) }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_tg),
-                                    contentDescription = stringResource(R.string.cd_telegram),
-                                    modifier = Modifier.size(24.dp),
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
+                            if (BuildConfig.TELEGRAM_URL.isNotBlank()) {
+                                Spacer(Modifier.width(16.dp))
+                                IconButton(onClick = { openUrl(BuildConfig.TELEGRAM_URL) }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_tg),
+                                        contentDescription = stringResource(R.string.cd_telegram),
+                                        modifier = Modifier.size(24.dp),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
 
@@ -963,7 +968,7 @@ fun SettingsScreen(vm: AdbViewModel) {
                             ),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { openUrl(BuildConfig.DONATE_URL) }
+                            modifier = Modifier.clickable { showDonateDialog = true }
                         )
 
                         Spacer(Modifier.height(8.dp))
@@ -1061,6 +1066,10 @@ fun SettingsScreen(vm: AdbViewModel) {
                 TextButton(onClick = { showClearLogsDialog = false }) { Text(stringResource(R.string.btn_cancel)) }
             }
         )
+    }
+
+    if (showDonateDialog) {
+        DonateDialog(onDismiss = { showDonateDialog = false })
     }
 
     updateDialogRelease?.let { release ->

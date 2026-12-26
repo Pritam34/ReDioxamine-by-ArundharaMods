@@ -37,8 +37,8 @@ android {
         applicationId = "com.arundhara.dioxamine"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10007
-        versionName = "0.0.7"
+        versionCode = 10008
+        versionName = "0.0.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables {
@@ -51,15 +51,17 @@ android {
         buildConfigField("String", "AUTHOR", "\"ArundharaMods (based on rhythmcache/Dioxamine)\"")
         buildConfigField("String", "COPYRIGHT_YEAR", "\"$currentYear\"")
         buildConfigField("String", "GITHUB_URL", "\"https://github.com/Pritam34/\"")
-        buildConfigField("String", "TELEGRAM_URL", "\"https://t.me/tr1ple_fault\"")
+        buildConfigField("String", "TELEGRAM_URL", "\"\"")
         buildConfigField("String", "SOURCE_CODE_URL", "\"https://github.com/Pritam34/ReDioxamine-by-ArundharaMods\"")
         buildConfigField("String", "DOCUMENTATION_URL", "\"https://rhythmcache.github.io/Dioxamine/book/\"")
-        buildConfigField("String", "DONATE_URL", "\"https://buymeacoffee.com/triple_fault\"")
-        buildConfigField("String", "GITHUB_RELEASES_API_URL", "\"https://api.github.com/repos/rhythmcache/Dioxamine/releases/latest\"")
+        buildConfigField("String", "DONATE_URL", "\"https://www.paypal.com/qrcodes/p2pqrc/YCW967UA3VUB4\"")
+        buildConfigField("String", "UPI_ID", "\"arundhara@upi\"")
+        buildConfigField("String", "UPI_URI", "\"upi://pay?pa=arundhara@upi&pn=PRITAM%20%20BHAKTA\"")
+        buildConfigField("String", "GITHUB_RELEASES_API_URL", "\"https://api.github.com/repos/Pritam34/ReDioxamine-by-ArundharaMods/releases/latest\"")
         buildConfigField("String", "TERMINAL_PLUGIN_URL", "\"https://github.com/rhythmcache/Terminal\"")
         buildConfigField("String", "PLUGIN_DOCS_URL", "\"https://rhythmcache.github.io/Dioxamine/book/plugins/overview.html\"")
         buildConfigField("String", "PLUGIN_SUBMISSION_URL", "\"https://github.com/Dioxamine-plugins-repo/plugin-submission\"")
-        buildConfigField("String", "TRANSLATION_URL", "\"https://github.com/rhythmcache/Dioxamine#translations\"")
+        buildConfigField("String", "TRANSLATION_URL", "\"\"")
         buildConfigField(
             "String",
             "OFFICIAL_PLUGIN_REPO_URL",

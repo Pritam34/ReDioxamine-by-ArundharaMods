@@ -1,7 +1,9 @@
 package io.github.rhythmcache.dioxamine
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -198,6 +200,56 @@ fun DioxamineApp(keyDir: File) {
 
     var isScrcpyFullScreen by remember { mutableStateOf(false) }
     var isPluginActive by remember { mutableStateOf(false) }
+    var autoUpdateRelease by remember { mutableStateOf<AppReleaseInfo?>(null) }
+
+    // Silent background update check on launch against Pritam34/ReDioxamine-by-ArundharaMods
+    LaunchedEffect(Unit) {
+        UpdateChecker.fetchLatestRelease().onSuccess { release ->
+            if (release.isNewer) {
+                autoUpdateRelease = release
+            }
+        }
+    }
+
+    autoUpdateRelease?.let { release ->
+        AlertDialog(
+            onDismissRequest = { autoUpdateRelease = null },
+            title = { Text(stringResource(R.string.update_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(
+                            R.string.update_dialog_msg,
+                            release.versionName,
+                            BuildConfig.VERSION_NAME,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (release.releaseNotes.isNotBlank()) {
+                        Text(
+                            text = release.releaseNotes.take(300).trim() + if (release.releaseNotes.length > 300) "…" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val url = release.downloadUrl
+                    autoUpdateRelease = null
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                }) {
+                    Text(stringResource(R.string.update_btn_download))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { autoUpdateRelease = null }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            },
+        )
+    }
 
     val isDark = LocalDarkTheme.current
     DisposableEffect(isScrcpyFullScreen, isDark) {

@@ -50,7 +50,7 @@ object UpdateChecker {
                 connectTimeout = 10_000
                 readTimeout = 10_000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "Dioxamine-Android-App")
+                setRequestProperty("User-Agent", "ReDioxamine-Android-App")
                 instanceFollowRedirects = true
             }
 
