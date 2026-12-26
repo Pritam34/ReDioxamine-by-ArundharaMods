@@ -15,7 +15,6 @@
     <string name="adb_subtab_plugins">پلاگین‌ها</string>
     
     <string name="adb_shell_title">پشتیبانی از ADB Shell</string>
-    <string name="feature_coming_soon">این قابلیت به‌زودی اضافه می‌شود.</string>
 
 
     <string name="no_devices_connected">هیچ دستگاهی متصل نیست</string>
@@ -67,7 +66,6 @@
     <string name="plugins_docs_link">"مستندات پلاگین"</string>
     <string name="plugins_submission_prompt">"برای ارسال پلاگین‌های خود، به "</string>
     <string name="plugins_submission_link">"راهنمای ارسال پلاگین"</string>
-    <string name="plugins_coming_soon">نوشتن پلاگین‌های اختصاصی - به‌زودی.</string>
     <string name="plugins_no_plugins">هیچ پلاگینی نصب نشده است</string>
     <string name="plugins_cd_install">نصب پلاگین</string>
     <string name="plugins_msg_installed">%1$s نصب شد</string>
@@ -76,9 +74,6 @@
     <string name="plugins_msg_error">نصب ناموفق بود: %1$s</string>
     <string name="plugins_tab_installed">نصب شده</string>
     <string name="plugins_tab_browse">مرور</string>
-    <string name="plugins_browse_placeholder_title">مرور افزونه‌ها</string>
-    <string name="plugins_browse_placeholder_desc">مخزن آنلاین افزونه‌ها و افزونه‌های انجمن به زودی در اینجا در دسترس خواهند بود.</string>
-    <string name="plugins_browse_coming_soon">به‌زودی</string>
     <string name="plugins_browse_refresh">تازه‌سازی</string>
     <string name="plugins_browse_refreshed">مخزن به‌روزرسانی شد</string>
     <string name="plugins_browse_refresh_failed">خطا در به‌روزرسانی: %1$s</string>

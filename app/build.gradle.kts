@@ -51,7 +51,7 @@ android {
         buildConfigField("String", "AUTHOR", "\"ArundharaMods (based on rhythmcache/Dioxamine)\"")
         buildConfigField("String", "COPYRIGHT_YEAR", "\"$currentYear\"")
         buildConfigField("String", "GITHUB_URL", "\"https://github.com/Pritam34/\"")
-        buildConfigField("String", "TELEGRAM_URL", "\"\"")
+        buildConfigField("String", "TELEGRAM_URL", "\"https://t.me/arundhara\"")
         buildConfigField("String", "SOURCE_CODE_URL", "\"https://github.com/Pritam34/ReDioxamine-by-ArundharaMods\"")
         buildConfigField("String", "DOCUMENTATION_URL", "\"https://rhythmcache.github.io/Dioxamine/book/\"")
         buildConfigField("String", "DONATE_URL", "\"https://www.paypal.com/qrcodes/p2pqrc/YCW967UA3VUB4\"")

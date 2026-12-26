@@ -15,7 +15,6 @@
     <string name="adb_subtab_plugins">Плагины</string>
     
     <string name="adb_shell_title">Поддержка ADB Shell</string>
-    <string name="feature_coming_soon">Эта функция появится в ближайшее время.</string>
 
 
     <string name="no_devices_connected">Нет подключенных устройств</string>
@@ -69,7 +68,6 @@
     <string name="plugins_docs_link">"Документация к плагинам"</string>
     <string name="plugins_submission_prompt">"Чтобы отправить свои собственные плагины, см. "</string>
     <string name="plugins_submission_link">"Руководство по отправке плагинов"</string>
-    <string name="plugins_coming_soon">Создание собственных плагинов скоро будет доступно.</string>
     <string name="plugins_no_plugins">Плагины не установлены</string>
     <string name="plugins_cd_install">Установить плагин</string>
     <string name="plugins_msg_installed">Установлено %1$s</string>
@@ -78,9 +76,6 @@
     <string name="plugins_msg_error">Ошибка установки: %1$s</string>
     <string name="plugins_tab_installed">Установленные</string>
     <string name="plugins_tab_browse">Обзор</string>
-    <string name="plugins_browse_placeholder_title">Обзор плагинов</string>
-    <string name="plugins_browse_placeholder_desc">Онлайн-репозиторий плагинов и расширения сообщества скоро появятся здесь.</string>
-    <string name="plugins_browse_coming_soon">Скоро</string>
     <string name="plugins_browse_refresh">Обновить</string>
     <string name="plugins_browse_refreshed">Репозиторий обновлен</string>
     <string name="plugins_browse_refresh_failed">Не удалось обновить: %1$s</string>

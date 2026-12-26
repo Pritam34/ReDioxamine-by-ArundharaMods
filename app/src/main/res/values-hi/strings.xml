@@ -15,7 +15,6 @@
     <string name="adb_subtab_plugins">प्लगइन्स</string>
     
     <string name="adb_shell_title">ADB शेल सहायता</string>
-    <string name="feature_coming_soon">यह सुविधा जल्द ही आ रही है।</string>
 
 
     <string name="no_devices_connected">कोई डिवाइस कनेक्ट नहीं है</string>
@@ -67,7 +66,6 @@
     <string name="plugins_docs_link">"प्लगइन दस्तावेज़"</string>
     <string name="plugins_submission_prompt">"अपने स्वयं के प्लगइन्स सबमिट करने के लिए, देखें: "</string>
     <string name="plugins_submission_link">"प्लगइन सबमिशन गाइड"</string>
-    <string name="plugins_coming_soon">अपने प्लगइन्स लिखना - जल्द आ रहा है।</string>
     <string name="plugins_no_plugins">कोई प्लगइन इंस्टॉल नहीं है</string>
     <string name="plugins_cd_install">प्लगइन इंस्टॉल करें</string>
     <string name="plugins_msg_installed">%1$s इंस्टॉल हो गया</string>
@@ -76,9 +74,6 @@
     <string name="plugins_msg_error">इंस्टॉलेशन विफल: %1$s</string>
     <string name="plugins_tab_installed">इंस्टॉल किए गए</string>
     <string name="plugins_tab_browse">ब्राउज़ करें</string>
-    <string name="plugins_browse_placeholder_title">प्लगइन्स ब्राउज़ करें</string>
-    <string name="plugins_browse_placeholder_desc">ऑनलाइन प्लगइन रिपॉजिटरी और कम्युनिटी एक्सटेंशन जल्द ही यहां उपलब्ध होंगे।</string>
-    <string name="plugins_browse_coming_soon">जल्द आ रहा है</string>
     <string name="plugins_browse_refresh">रिफ्रेश करें</string>
     <string name="plugins_browse_refreshed">रिपॉजिटरी अपडेट हो गई</string>
     <string name="plugins_browse_refresh_failed">अपडेट विफल: %1$s</string>

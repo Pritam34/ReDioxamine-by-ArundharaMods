@@ -15,7 +15,6 @@
     <string name="adb_subtab_plugins">Plugins</string>
     
     <string name="adb_shell_title">ADB-Shell-Unterstützung</string>
-    <string name="feature_coming_soon">Diese Funktion ist bald verfügbar.</string>
 
 
     <string name="no_devices_connected">Keine Geräte verbunden</string>
@@ -67,7 +66,6 @@
     <string name="plugins_docs_link">"Plugin-Dokumentation"</string>
     <string name="plugins_submission_prompt">"Um eigene Plugins einzureichen, siehe den "</string>
     <string name="plugins_submission_link">"Plugin-Einreichungsleitfaden"</string>
-    <string name="plugins_coming_soon">Eigene Plugins erstellen – bald verfügbar.</string>
     <string name="plugins_no_plugins">Keine Plugins installiert</string>
     <string name="plugins_cd_install">Plugin installieren</string>
     <string name="plugins_msg_installed">%1$s installiert</string>
@@ -76,9 +74,6 @@
     <string name="plugins_msg_error">Installation fehlgeschlagen: %1$s</string>
     <string name="plugins_tab_installed">Installiert</string>
     <string name="plugins_tab_browse">Durchsuchen</string>
-    <string name="plugins_browse_placeholder_title">Plugins durchsuchen</string>
-    <string name="plugins_browse_placeholder_desc">Online-Plugin-Repository und Community-Erweiterungen werden hier bald verfügbar sein.</string>
-    <string name="plugins_browse_coming_soon">Demnächst</string>
     <string name="plugins_browse_refresh">Aktualisieren</string>
     <string name="plugins_browse_refreshed">Repository aktualisiert</string>
     <string name="plugins_browse_refresh_failed">Aktualisierung fehlgeschlagen: %1$s</string>

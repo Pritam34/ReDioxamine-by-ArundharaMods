@@ -15,7 +15,6 @@
     <string name="adb_subtab_plugins">插件</string>
 
     <string name="adb_shell_title">ADB Shell 支持</string>
-    <string name="feature_coming_soon">此功能即将推出。</string>
 
 
     <string name="no_devices_connected">未连接设备</string>
@@ -67,7 +66,6 @@
     <string name="plugins_docs_link">插件文档</string>
     <string name="plugins_submission_prompt">如需提交自己的插件，请参阅</string>
     <string name="plugins_submission_link">插件提交指南</string>
-    <string name="plugins_coming_soon">编写自定义插件功能即将推出。</string>
     <string name="plugins_no_plugins">未安装插件</string>
     <string name="plugins_cd_install">安装插件</string>
     <string name="plugins_msg_installed">已安装 %1$s</string>
@@ -76,9 +74,6 @@
     <string name="plugins_msg_error">安装失败：%1$s</string>
     <string name="plugins_tab_installed">已安装</string>
     <string name="plugins_tab_browse">浏览</string>
-    <string name="plugins_browse_placeholder_title">浏览插件</string>
-    <string name="plugins_browse_placeholder_desc">在线插件仓库与社区扩展功能即将在此推出。</string>
-    <string name="plugins_browse_coming_soon">敬请期待</string>
     <string name="plugins_browse_refresh">刷新</string>
     <string name="plugins_browse_refreshed">仓库已更新</string>
     <string name="plugins_browse_refresh_failed">更新失败：%1$s</string>
