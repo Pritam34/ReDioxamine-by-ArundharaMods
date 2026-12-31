@@ -239,7 +239,8 @@ fun DioxamineApp(
     var isPluginActive by remember { mutableStateOf(false) }
     var autoUpdateRelease by remember { mutableStateOf<AppReleaseInfo?>(null) }
     var showHomeDonateDialog by remember { mutableStateOf(false) }
-    var kaoriosTab by remember { mutableStateOf(KaoriosNavTab.HOME) }
+    val kaoriosTabs = KaoriosNavTab.entries
+    val kaoriosPagerState = rememberPagerState(initialPage = 0, pageCount = { kaoriosTabs.size })
     var kaoriosToolPage by remember { mutableStateOf<KaoriosToolPage?>(null) }
     val appPrefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var frostedGlassDock by remember { mutableStateOf(appPrefs.getBoolean("frosted_glass_dock", true)) }
@@ -353,8 +354,8 @@ fun DioxamineApp(
     BackHandler(enabled = !isClassic && !isFullScreen && kaoriosToolPage != null) {
         kaoriosToolPage = null
     }
-    BackHandler(enabled = !isClassic && !isFullScreen && kaoriosToolPage == null && kaoriosTab != KaoriosNavTab.HOME) {
-        kaoriosTab = KaoriosNavTab.HOME
+    BackHandler(enabled = !isClassic && !isFullScreen && kaoriosToolPage == null && kaoriosPagerState.currentPage != KaoriosNavTab.HOME.ordinal) {
+        coroutineScope.launch { kaoriosPagerState.animateScrollToPage(KaoriosNavTab.HOME.ordinal) }
     }
 
     // Exit Scrcpy fullscreen on back gesture
@@ -374,6 +375,7 @@ fun DioxamineApp(
         CompositionLocalProvider(
             LocalDockHazeState provides dockHazeState,
             LocalFrostedGlassEnabled provides frostedGlassDock,
+            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         ) {
             Box(
                 modifier = Modifier
@@ -426,63 +428,94 @@ fun DioxamineApp(
                                     }
                                 }
                             } else {
-                                when (kaoriosTab) {
-                                    KaoriosNavTab.HOME ->
-                                        KaoriosHomeScreen(
-                                            adbConnectedCount = adbConnectedCount,
-                                            fastbootConnectedCount = fastbootConnectedCount,
-                                            layoutMode = uiLayoutMode,
-                                            onOpenDonate = { showHomeDonateDialog = true },
-                                            onOpenTools = { kaoriosTab = KaoriosNavTab.TOOLS },
-                                            onOpenUrl = openUrl,
-                                            bottomPadding = dockPadding,
-                                        )
-                                    KaoriosNavTab.TOOLS ->
-                                        KaoriosToolsScreen(
-                                            adbConnectedCount = adbConnectedCount,
-                                            fastbootConnectedCount = fastbootConnectedCount,
-                                            fastbootLabel = fastbootLabel,
-                                            layoutMode = uiLayoutMode,
-                                            onSelectTool = { kaoriosToolPage = it },
-                                            onOpenDonate = { showHomeDonateDialog = true },
-                                            bottomPadding = dockPadding,
-                                        )
-                                    KaoriosNavTab.PLUGINS ->
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .then(if (isFullScreen) Modifier else Modifier.statusBarsPadding().padding(bottom = dockPadding.calculateBottomPadding())),
-                                        ) {
-                                            PluginsScreen(
-                                                vm = vm,
-                                                fastbootVm = fastbootVm,
-                                                pluginRepo = pluginRepo,
-                                                permissionGate = permissionGate,
-                                                dialogGate = dialogGate,
-                                                safBridge = safBridge,
-                                                onPluginActiveChange = { isPluginActive = it },
+                                HorizontalPager(
+                                    state = kaoriosPagerState,
+                                    userScrollEnabled = !isFullScreen,
+                                    beyondViewportPageCount = 1,
+                                    flingBehavior = PagerDefaults.flingBehavior(
+                                        state = kaoriosPagerState,
+                                        snapAnimationSpec = spring(
+                                            dampingRatio = 0.78f,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        ),
+                                    ),
+                                    modifier = Modifier.fillMaxSize(),
+                                ) { page ->
+                                    when (kaoriosTabs[page]) {
+                                        KaoriosNavTab.HOME ->
+                                            KaoriosHomeScreen(
+                                                adbConnectedCount = adbConnectedCount,
+                                                fastbootConnectedCount = fastbootConnectedCount,
+                                                layoutMode = uiLayoutMode,
+                                                onOpenDonate = { showHomeDonateDialog = true },
+                                                onOpenTools = {
+                                                    coroutineScope.launch {
+                                                        kaoriosPagerState.animateScrollToPage(KaoriosNavTab.TOOLS.ordinal)
+                                                    }
+                                                },
+                                                onOpenUrl = openUrl,
+                                                bottomPadding = dockPadding,
                                             )
-                                        }
-                                    KaoriosNavTab.SETTINGS ->
-                                        KaoriosSettingsScreen(
-                                            vm = vm,
-                                            layoutMode = uiLayoutMode,
-                                            bottomPadding = dockPadding,
-                                        )
+                                        KaoriosNavTab.TOOLS ->
+                                            KaoriosToolsScreen(
+                                                adbConnectedCount = adbConnectedCount,
+                                                fastbootConnectedCount = fastbootConnectedCount,
+                                                fastbootLabel = fastbootLabel,
+                                                layoutMode = uiLayoutMode,
+                                                onSelectTool = { kaoriosToolPage = it },
+                                                onOpenDonate = { showHomeDonateDialog = true },
+                                                onRefresh = { vm.triggerLocalAdbCheck() },
+                                                bottomPadding = dockPadding,
+                                            )
+                                        KaoriosNavTab.PLUGINS ->
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .then(if (isFullScreen) Modifier else Modifier.statusBarsPadding().padding(bottom = dockPadding.calculateBottomPadding())),
+                                            ) {
+                                                PluginsScreen(
+                                                    vm = vm,
+                                                    fastbootVm = fastbootVm,
+                                                    pluginRepo = pluginRepo,
+                                                    permissionGate = permissionGate,
+                                                    dialogGate = dialogGate,
+                                                    safBridge = safBridge,
+                                                    onPluginActiveChange = { isPluginActive = it },
+                                                )
+                                            }
+                                        KaoriosNavTab.SETTINGS ->
+                                            KaoriosSettingsScreen(
+                                                vm = vm,
+                                                layoutMode = uiLayoutMode,
+                                                bottomPadding = dockPadding,
+                                            )
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 if (showBottomDock) {
+                    val pageProgress =
+                        (kaoriosPagerState.currentPage + kaoriosPagerState.currentPageOffsetFraction)
+                            .coerceIn(0f, (kaoriosTabs.size - 1).toFloat())
                     Box(modifier = Modifier.align(Alignment.BottomCenter)) {
                         KaoriosBottomDock(
-                            selectedTab = kaoriosTab,
+                            selectedTab = kaoriosTabs[kaoriosPagerState.currentPage],
+                            pageProgress = pageProgress,
                             layoutMode = uiLayoutMode,
                             frostedGlassEnabled = frostedGlassDock,
                             onSelectTab = { newTab ->
                                 kaoriosToolPage = null
-                                kaoriosTab = newTab
+                                coroutineScope.launch {
+                                    kaoriosPagerState.animateScrollToPage(
+                                        page = newTab.ordinal,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.78f,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        ),
+                                    )
+                                }
                             },
                         )
                     }

@@ -47,6 +47,7 @@ fun AdbActionTile(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(if (isStd) 20.dp else 18.dp),
             color = kaoriosGlassCardColor(frosted),
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = kaoriosGlassCardBorder(layoutMode, frosted),
             enabled = enabled,
             onClick = onClick,

@@ -275,6 +275,7 @@ fun KaoriosSettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = cardShape,
             color = cardColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = cardBorder,
             onClick = { showDonateDialog = true },
         ) {
@@ -299,16 +300,23 @@ fun KaoriosSettingsScreen(
                     )
                 }
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    painter = painterResource(R.drawable.ic_k_chev_r),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }
 
         // Appearance Section
         KaoriosSectionLabel(stringResource(R.string.kaorios_section_appearance))
-        Surface(modifier = Modifier.fillMaxWidth(), shape = cardShape, color = cardColor, border = cardBorder) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = cardColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = cardBorder,
+        ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 KaoriosPainterRow(
                     iconRes = R.drawable.ic_k_palette,
@@ -326,8 +334,8 @@ fun KaoriosSettingsScreen(
                     onClick = { showThemeDialog = true },
                 )
                 KaoriosRowDivider()
-                KaoriosSwitchRow(
-                    icon = Icons.Filled.Layers,
+                KaoriosPainterSwitchRow(
+                    iconRes = R.drawable.ic_k_screen,
                     iconTint = iconTint,
                     title = stringResource(R.string.settings_frosted_dock_title),
                     subtitle = stringResource(R.string.settings_frosted_dock_desc),
@@ -364,10 +372,16 @@ fun KaoriosSettingsScreen(
 
         // Updates & Support Section
         KaoriosSectionLabel(stringResource(R.string.kaorios_section_updates_support))
-        Surface(modifier = Modifier.fillMaxWidth(), shape = cardShape, color = cardColor, border = cardBorder) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = cardColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = cardBorder,
+        ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                KaoriosSwitchRow(
-                    icon = Icons.Filled.Download,
+                KaoriosPainterSwitchRow(
+                    iconRes = R.drawable.ic_k_update,
                     iconTint = iconTint,
                     title = stringResource(R.string.settings_auto_update_title),
                     subtitle = "Pritam34/ReDioxamine",
@@ -378,8 +392,8 @@ fun KaoriosSettingsScreen(
                     },
                 )
                 KaoriosRowDivider()
-                KaoriosNavRow(
-                    icon = Icons.Filled.Refresh,
+                KaoriosPainterRow(
+                    iconRes = R.drawable.ic_k_refresh,
                     iconTint = iconTint,
                     title = if (isCheckingUpdate) {
                         stringResource(R.string.settings_about_checking_updates)
@@ -442,7 +456,13 @@ fun KaoriosSettingsScreen(
 
         // System & Tools Section
         KaoriosSectionLabel(stringResource(R.string.kaorios_section_system))
-        Surface(modifier = Modifier.fillMaxWidth(), shape = cardShape, color = cardColor, border = cardBorder) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = cardColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = cardBorder,
+        ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 KaoriosSwitchRow(
                     icon = Icons.Filled.Tune,
@@ -875,6 +895,33 @@ private fun KaoriosPainterRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(15.dp),
         )
+    }
+}
+
+@Composable
+private fun KaoriosPainterSwitchRow(
+    iconRes: Int,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { onCheckedChange(!checked) }
+                .padding(vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(painter = painterResource(iconRes), contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

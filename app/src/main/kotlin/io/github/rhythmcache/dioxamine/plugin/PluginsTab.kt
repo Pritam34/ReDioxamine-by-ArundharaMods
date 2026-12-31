@@ -58,6 +58,9 @@ import io.github.rhythmcache.dioxamine.R
 import io.github.rhythmcache.dioxamine.core.LocalUiLayoutMode
 import io.github.rhythmcache.dioxamine.core.UiLayoutMode
 import io.github.rhythmcache.dioxamine.core.formatFileSize
+import io.github.rhythmcache.dioxamine.home.LocalFrostedGlassEnabled
+import io.github.rhythmcache.dioxamine.home.kaoriosGlassCardBorder
+import io.github.rhythmcache.dioxamine.home.kaoriosGlassCardColor
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -148,12 +151,14 @@ fun PluginsTab(
 
     val layoutMode = LocalUiLayoutMode.current
     val isKaorios = layoutMode != UiLayoutMode.CLASSIC
+    val frosted = LocalFrostedGlassEnabled.current
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
             text = stringResource(R.string.tab_plugins),
             style = if (isKaorios) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
         )
 
@@ -163,8 +168,9 @@ fun PluginsTab(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             shape = if (isKaorios) RoundedCornerShape(50) else RoundedCornerShape(12.dp),
-            color = if (isKaorios) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            border = if (layoutMode == UiLayoutMode.KAORIOS_STANDARD) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+            color = if (isKaorios) kaoriosGlassCardColor(frosted) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = if (isKaorios) kaoriosGlassCardBorder(layoutMode, frosted) else null,
         ) {
             Row(
                 modifier =
@@ -249,6 +255,7 @@ fun PluginsTab(
                 Text(
                     text = stringResource(R.string.plugins_title),
                     style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -262,6 +269,7 @@ fun PluginsTab(
                     text = docsAnnotatedText,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -603,6 +611,8 @@ fun PluginsTab(
 
                         FloatingActionButton(
                             onClick = { pickZipLauncher.launch(arrayOf("application/zip")) },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = Color.White,
                             modifier =
                                 Modifier
                                     .align(Alignment.BottomEnd)

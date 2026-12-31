@@ -23,6 +23,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,9 +52,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,8 +67,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -296,6 +308,7 @@ fun KaoriosHomeScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = cardShape,
             color = cardColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = border,
         ) {
             Column(modifier = Modifier.padding(horizontal = GoldenRatio.SpaceMd + 3.dp)) {
@@ -386,6 +399,7 @@ fun KaoriosHomeScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = cardShape,
             color = cardColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = border,
         ) {
             Column(
@@ -424,6 +438,7 @@ fun KaoriosToolsScreen(
     layoutMode: UiLayoutMode,
     onSelectTool: (KaoriosToolPage) -> Unit,
     onOpenDonate: () -> Unit,
+    onRefresh: () -> Unit = {},
     bottomPadding: PaddingValues,
 ) {
     val isMiuix = layoutMode == UiLayoutMode.KAORIOS_MIUIX
@@ -469,9 +484,18 @@ fun KaoriosToolsScreen(
                     text = stringResource(R.string.kaorios_nav_tools),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
-                TopActionButton(isMiuix = true, frosted = frosted, iconRes = R.drawable.ic_k_info, desc = stringResource(R.string.settings_about_donate)) {
-                    onOpenDonate()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    TopActionButton(isMiuix = true, frosted = frosted, iconRes = R.drawable.ic_k_refresh, desc = stringResource(R.string.btn_refresh)) {
+                        onRefresh()
+                    }
+                    TopActionButton(isMiuix = true, frosted = frosted, iconRes = R.drawable.ic_k_info, desc = stringResource(R.string.settings_about_donate)) {
+                        onOpenDonate()
+                    }
                 }
             }
         } else {
@@ -482,16 +506,30 @@ fun KaoriosToolsScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KaoriosBrandAvatar(sizeDp = 26)
-                    Text(text = BuildConfig.APP_NAME, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = BuildConfig.APP_NAME,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
                 }
-                TopActionButton(isMiuix = false, frosted = frosted, iconRes = R.drawable.ic_k_info, desc = stringResource(R.string.settings_about_donate)) {
-                    onOpenDonate()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    TopActionButton(isMiuix = false, frosted = frosted, iconRes = R.drawable.ic_k_refresh, desc = stringResource(R.string.btn_refresh)) {
+                        onRefresh()
+                    }
+                    TopActionButton(isMiuix = false, frosted = frosted, iconRes = R.drawable.ic_k_info, desc = stringResource(R.string.settings_about_donate)) {
+                        onOpenDonate()
+                    }
                 }
             }
             Text(
                 text = stringResource(R.string.kaorios_nav_tools),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
 
@@ -500,10 +538,12 @@ fun KaoriosToolsScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = cardShape,
             color = cardColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = border,
         ) {
             Column(modifier = Modifier.padding(GoldenRatio.SpaceMd + 3.dp)) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -557,6 +597,13 @@ fun KaoriosToolsScreen(
                             )
                         }
                     }
+                    TopActionButton(
+                        isMiuix = isMiuix,
+                        frosted = frosted,
+                        iconRes = R.drawable.ic_k_refresh,
+                        desc = stringResource(R.string.btn_refresh),
+                        onClick = onRefresh,
+                    )
                 }
                 if (!fastbootLabel.isNullOrBlank()) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = dividerColor)
@@ -583,6 +630,7 @@ fun KaoriosToolsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = cardShape,
                 color = cardColor,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 border = border,
             ) {
                 Column(modifier = Modifier.padding(horizontal = GoldenRatio.SpaceMd + 3.dp)) {
@@ -635,6 +683,7 @@ fun KaoriosToolsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = cardShape,
                     color = cardColor,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     border = border,
                     onClick = { onSelectTool(page) },
                 ) {
@@ -727,6 +776,7 @@ fun KaoriosToolSubHeader(
 @Composable
 fun KaoriosBottomDock(
     selectedTab: KaoriosNavTab,
+    pageProgress: Float = selectedTab.ordinal.toFloat(),
     layoutMode: UiLayoutMode,
     frostedGlassEnabled: Boolean = true,
     onSelectTab: (KaoriosNavTab) -> Unit,
@@ -734,7 +784,26 @@ fun KaoriosBottomDock(
     val isDark = LocalDarkTheme.current
     val isMiuix = layoutMode == UiLayoutMode.KAORIOS_MIUIX
     val hazeState = LocalDockHazeState.current
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val tabs = KaoriosNavTab.entries
+    val maxIndex = (tabs.size - 1).toFloat()
     val dockShape = RoundedCornerShape(50)
+
+    val currentOnSelectTab by rememberUpdatedState(onSelectTab)
+    var isDragging by remember { mutableStateOf(false) }
+    var dragProgress by remember { mutableFloatStateOf(selectedTab.ordinal.toFloat()) }
+    var lastHapticIndex by remember { mutableIntStateOf(selectedTab.ordinal) }
+
+    val pillPos = if (isDragging) dragProgress else pageProgress.coerceIn(0f, maxIndex)
+    val pillScale by animateFloatAsState(
+        targetValue = if (isDragging) 1.035f else 1.0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "activePillScale",
+    )
 
     val dockFill =
         when {
@@ -763,14 +832,33 @@ fun KaoriosBottomDock(
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         }
 
-    // Active dock pill matches preview: translucent white glass pill + vibrant pink icon & label!
+    // Active sliding glass pill matches preview: translucent white capsule + specular top rim + pink icon & label!
     val activePillBg =
         when {
-            isDark -> Color.White.copy(alpha = 0.16f)
-            frostedGlassEnabled -> Color.White.copy(alpha = 0.78f)
+            isDark -> Color.White.copy(alpha = 0.17f)
+            frostedGlassEnabled -> Color.White.copy(alpha = 0.80f)
             else -> Color.Black.copy(alpha = 0.08f)
         }
+    val activePillBorder =
+        when {
+            frostedGlassEnabled && isDark ->
+                BorderStroke(
+                    width = 0.8.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.05f)),
+                    ),
+                )
+            frostedGlassEnabled ->
+                BorderStroke(
+                    width = 0.8.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.96f), Color.Black.copy(alpha = 0.06f)),
+                    ),
+                )
+            else -> null
+        }
     val activeFg = if (isDark) Color(0xFFF5567C) else Color(0xFFC8105C)
+    val inactiveFg = MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(
         modifier =
@@ -811,59 +899,105 @@ fun KaoriosBottomDock(
                     .then(if (dockBorder != null) Modifier.border(dockBorder, dockShape) else Modifier)
                     .padding(5.dp),
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                KaoriosNavTab.entries.forEach { tab ->
-                    val selected = tab == selectedTab
-                    val scale by animateFloatAsState(
-                        targetValue = if (selected) 1.02f else 0.94f,
-                        animationSpec =
-                            spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                        label = "dockScale",
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) activeFg else MaterialTheme.colorScheme.onSurfaceVariant,
-                        label = "dockColor",
-                    )
-                    val iconRes = if (selected) tab.selectedIconRes else tab.unselectedIconRes
+                val slotWidth = maxWidth / tabs.size
+                val slotWidthPx = with(density) { slotWidth.toPx() }.coerceAtLeast(1f)
 
-                    Column(
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .pointerInput(tabs.size, slotWidthPx) {
+                                detectHorizontalDragGestures(
+                                    onDragStart = { startOffset ->
+                                        isDragging = true
+                                        val startSlot = (startOffset.x / slotWidthPx - 0.5f).coerceIn(0f, maxIndex)
+                                        dragProgress = startSlot
+                                        lastHapticIndex = startSlot.roundToInt().coerceIn(0, tabs.lastIndex)
+                                    },
+                                    onHorizontalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        val next = (dragProgress + dragAmount / slotWidthPx).coerceIn(0f, maxIndex)
+                                        dragProgress = next
+                                        val snapped = next.roundToInt().coerceIn(0, tabs.lastIndex)
+                                        if (snapped != lastHapticIndex) {
+                                            lastHapticIndex = snapped
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            currentOnSelectTab(tabs[snapped])
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        val target = dragProgress.roundToInt().coerceIn(0, tabs.lastIndex)
+                                        isDragging = false
+                                        currentOnSelectTab(tabs[target])
+                                    },
+                                    onDragCancel = {
+                                        isDragging = false
+                                    },
+                                )
+                            },
+                ) {
+                    // Single continuous sliding frosted pill behind all tab slots
+                    Box(
                         modifier =
                             Modifier
-                                .weight(1f)
+                                .width(slotWidth)
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
+                                    translationX = pillPos * slotWidthPx
+                                    scaleX = pillScale
+                                    scaleY = pillScale
                                 }
                                 .clip(RoundedCornerShape(50))
-                                .background(if (selected) activePillBg else Color.Transparent)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) { onSelectTab(tab) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                                .background(activePillBg)
+                                .then(if (activePillBorder != null) Modifier.border(activePillBorder, RoundedCornerShape(50)) else Modifier),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            painter = painterResource(iconRes),
-                            contentDescription = stringResource(tab.labelRes),
-                            tint = contentColor,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(tab.labelRes),
-                            fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            color = contentColor,
-                            maxLines = 1,
-                        )
+                        tabs.forEachIndexed { index, tab ->
+                            val focus = (1f - abs(pillPos - index)).coerceIn(0f, 1f)
+                            val itemFg = lerp(inactiveFg, activeFg, focus)
+                            val iconScale = 0.95f + 0.08f * focus
+                            val iconRes = if (focus >= 0.5f) tab.selectedIconRes else tab.unselectedIconRes
+
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                        .clip(RoundedCornerShape(50))
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                        ) { onSelectTab(tab) },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(iconRes),
+                                    contentDescription = stringResource(tab.labelRes),
+                                    tint = itemFg,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(tab.labelRes),
+                                    fontSize = 10.sp,
+                                    fontWeight = if (focus >= 0.5f) FontWeight.Bold else FontWeight.SemiBold,
+                                    color = itemFg,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -909,18 +1043,29 @@ private fun TopActionButton(
 ) {
     if (isMiuix) {
         IconButton(onClick = onClick) {
-            Icon(painter = painterResource(iconRes), contentDescription = desc, modifier = Modifier.size(18.dp))
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = desc,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp),
+            )
         }
     } else {
         Surface(
             modifier = Modifier.size(34.dp),
             shape = CircleShape,
             color = kaoriosGlassCardColor(frosted),
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = kaoriosGlassCardBorder(UiLayoutMode.KAORIOS_STANDARD, frosted),
             onClick = onClick,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(painter = painterResource(iconRes), contentDescription = desc, modifier = Modifier.size(16.dp))
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = desc,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }

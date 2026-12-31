@@ -84,6 +84,7 @@ fun DonateDialog(onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(GoldenRatio.RadiusLg + 5.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         ) {
             Column(
@@ -111,6 +112,7 @@ fun DonateDialog(onDismiss: () -> Unit) {
                 Surface(
                     shape = RoundedCornerShape(GoldenRatio.RadiusLg),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 ) {
                     Row(
