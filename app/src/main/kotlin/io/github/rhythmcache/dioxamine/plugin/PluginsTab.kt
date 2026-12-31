@@ -162,7 +162,7 @@ fun PluginsTab(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(if (isKaorios) 50 else 12.dp),
+            shape = if (isKaorios) RoundedCornerShape(50) else RoundedCornerShape(12.dp),
             color = if (isKaorios) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             border = if (layoutMode == UiLayoutMode.KAORIOS_STANDARD) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         ) {
@@ -195,7 +195,7 @@ fun PluginsTab(
                     )
                     Surface(
                         onClick = { selectedTopTab = tab },
-                        shape = RoundedCornerShape(if (isKaorios) 50 else 8.dp),
+                        shape = if (isKaorios) RoundedCornerShape(50) else RoundedCornerShape(8.dp),
                         color = backgroundColor,
                         modifier = Modifier.weight(1f),
                     ) {
