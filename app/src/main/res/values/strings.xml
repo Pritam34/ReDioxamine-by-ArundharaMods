@@ -1031,8 +1031,8 @@
     <string name="kaorios_section_appearance">Appearance</string>
     <string name="kaorios_section_updates_support">Updates &amp; Support</string>
     <string name="kaorios_section_system">ADB &amp; System</string>
-    <string name="settings_frosted_dock_title">Frosted Glass Dock</string>
-    <string name="settings_frosted_dock_desc">Translucent floating bottom dock with specular edge</string>
+    <string name="settings_frosted_dock_title">Frosted Glass</string>
+    <string name="settings_frosted_dock_desc">Ambient glow, translucent glass cards &amp; real blurred dock</string>
     <string name="settings_auto_update_title">Auto-check Updates</string>
 
     <!-- Kaorios-Inspired Shell Strings -->

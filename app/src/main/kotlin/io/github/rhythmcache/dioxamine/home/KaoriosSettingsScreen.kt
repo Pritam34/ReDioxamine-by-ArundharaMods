@@ -114,7 +114,7 @@ fun KaoriosSettingsScreen(
         )
     }
     var useMonet by remember { mutableStateOf(prefs.getBoolean("use_monet", false)) }
-    var frostedGlass by remember { mutableStateOf(prefs.getBoolean("frosted_glass_dock", false)) }
+    var frostedGlass by remember { mutableStateOf(prefs.getBoolean("frosted_glass_dock", true)) }
     var autoCheckUpdates by remember { mutableStateOf(prefs.getBoolean("auto_check_updates", true)) }
     var keepAlive by remember { mutableStateOf(prefs.getBoolean("keep_alive_enabled", false)) }
     var detectLocalhost by remember { mutableStateOf(prefs.getBoolean("adb_detect_localhost", true)) }
@@ -129,7 +129,7 @@ fun KaoriosSettingsScreen(
             when (key) {
                 "theme_mode" -> themeMode = runCatching { AppTheme.valueOf(p.getString("theme_mode", "SYSTEM") ?: "SYSTEM") }.getOrDefault(AppTheme.SYSTEM)
                 "use_monet" -> useMonet = p.getBoolean("use_monet", false)
-                "frosted_glass_dock" -> frostedGlass = p.getBoolean("frosted_glass_dock", false)
+                "frosted_glass_dock" -> frostedGlass = p.getBoolean("frosted_glass_dock", true)
                 "auto_check_updates" -> autoCheckUpdates = p.getBoolean("auto_check_updates", true)
                 "keep_alive_enabled" -> keepAlive = p.getBoolean("keep_alive_enabled", false)
                 "adb_detect_localhost" -> detectLocalhost = p.getBoolean("adb_detect_localhost", true)
@@ -248,8 +248,8 @@ fun KaoriosSettingsScreen(
     val currentTag = if (currentAppLocales.isEmpty) null else currentAppLocales.toLanguageTags()
     val currentLanguage = supportedLanguages.find { it.languageTag == currentTag } ?: supportedLanguages.first()
 
-    val cardColor = MaterialTheme.colorScheme.surfaceContainer
-    val cardBorder = if (isMiuix) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val cardColor = kaoriosGlassCardColor(frostedGlass)
+    val cardBorder = kaoriosGlassCardBorder(layoutMode, frostedGlass)
     val cardShape = RoundedCornerShape(if (isMiuix) 20.dp else 22.dp)
     val iconTint = if (isMiuix) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
 
@@ -310,8 +310,8 @@ fun KaoriosSettingsScreen(
         KaoriosSectionLabel(stringResource(R.string.kaorios_section_appearance))
         Surface(modifier = Modifier.fillMaxWidth(), shape = cardShape, color = cardColor, border = cardBorder) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                KaoriosNavRow(
-                    icon = Icons.Filled.Palette,
+                KaoriosPainterRow(
+                    iconRes = R.drawable.ic_k_palette,
                     iconTint = iconTint,
                     title = stringResource(R.string.settings_ui_layout_title),
                     subtitle = stringResource(layoutMode.labelRes),
@@ -352,8 +352,8 @@ fun KaoriosSettingsScreen(
                     )
                 }
                 KaoriosRowDivider()
-                KaoriosNavRow(
-                    icon = Icons.Filled.Language,
+                KaoriosPainterRow(
+                    iconRes = R.drawable.ic_k_globe,
                     iconTint = iconTint,
                     title = stringResource(R.string.settings_language_title),
                     subtitle = stringResource(currentLanguage.nameRes),
@@ -412,8 +412,8 @@ fun KaoriosSettingsScreen(
                     },
                 )
                 KaoriosRowDivider()
-                KaoriosNavRow(
-                    icon = Icons.Filled.Favorite,
+                KaoriosPainterRow(
+                    iconRes = R.drawable.ic_k_heart,
                     iconTint = MaterialTheme.colorScheme.primary,
                     title = stringResource(R.string.settings_about_donate),
                     subtitle = "${BuildConfig.UPI_ID} • Tap for QR",
@@ -839,10 +839,10 @@ private fun KaoriosNavRow(
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            painter = painterResource(R.drawable.ic_k_chev_r),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(15.dp),
         )
     }
 }
@@ -870,10 +870,10 @@ private fun KaoriosPainterRow(
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            painter = painterResource(R.drawable.ic_k_chev_r),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(15.dp),
         )
     }
 }

@@ -10,6 +10,7 @@ import android.os.Environment
 import android.os.StatFs
 import android.util.DisplayMetrics
 import android.view.WindowManager
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,23 +42,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.ScreenShare
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.DeveloperBoard
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,7 +60,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -87,6 +70,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import io.github.rhythmcache.dioxamine.BuildConfig
 import io.github.rhythmcache.dioxamine.R
 import io.github.rhythmcache.dioxamine.core.FormatUtils
@@ -96,13 +82,13 @@ import io.github.rhythmcache.dioxamine.core.UiLayoutMode
 
 enum class KaoriosNavTab(
     val labelRes: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    @DrawableRes val selectedIconRes: Int,
+    @DrawableRes val unselectedIconRes: Int,
 ) {
-    HOME(R.string.kaorios_nav_home, Icons.Filled.Home, Icons.Outlined.Home),
-    TOOLS(R.string.kaorios_nav_tools, Icons.Filled.Terminal, Icons.Filled.Terminal),
-    PLUGINS(R.string.tab_plugins, Icons.Filled.Extension, Icons.Filled.Extension),
-    SETTINGS(R.string.tab_settings, Icons.Filled.Settings, Icons.Filled.Settings),
+    HOME(R.string.kaorios_nav_home, R.drawable.ic_k_home_filled, R.drawable.ic_k_home_outline),
+    TOOLS(R.string.kaorios_nav_tools, R.drawable.ic_k_tools, R.drawable.ic_k_tools),
+    PLUGINS(R.string.tab_plugins, R.drawable.ic_k_plugins, R.drawable.ic_k_plugins),
+    SETTINGS(R.string.tab_settings, R.drawable.ic_k_settings, R.drawable.ic_k_settings),
 }
 
 enum class KaoriosToolPage(val titleRes: Int) {
@@ -189,17 +175,6 @@ private fun readHostDeviceSpecs(context: Context): HostDeviceSpecs {
 }
 
 @Composable
-private fun kaoriosCardBorder(layoutMode: UiLayoutMode): BorderStroke? =
-    if (layoutMode == UiLayoutMode.KAORIOS_STANDARD) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    } else {
-        null
-    }
-
-@Composable
-private fun kaoriosCardColor(): Color = MaterialTheme.colorScheme.surfaceContainer
-
-@Composable
 fun KaoriosHomeScreen(
     adbConnectedCount: Int,
     fastbootConnectedCount: Int,
@@ -213,9 +188,11 @@ fun KaoriosHomeScreen(
     var refreshTick by remember { mutableIntStateOf(0) }
     val specs = remember(refreshTick) { readHostDeviceSpecs(context) }
     val isMiuix = layoutMode == UiLayoutMode.KAORIOS_MIUIX
-    val border = kaoriosCardBorder(layoutMode)
-    val cardColor = kaoriosCardColor()
+    val frosted = LocalFrostedGlassEnabled.current
+    val border = kaoriosGlassCardBorder(layoutMode, frosted)
+    val cardColor = kaoriosGlassCardColor(frosted)
     val cardShape = RoundedCornerShape(if (isMiuix) 20.dp else 22.dp)
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (frosted) 0.45f else 0.65f)
     val titleGradient =
         Brush.horizontalGradient(
             colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary),
@@ -248,19 +225,19 @@ fun KaoriosHomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    AppBadgeAvatar(sizeDp = 28)
+                    KaoriosBrandAvatar(sizeDp = 28)
                     Icon(
                         painter = painterResource(R.drawable.ic_gh),
                         contentDescription = stringResource(R.string.cd_github),
                         tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(20.dp).clickable { onOpenUrl(BuildConfig.GITHUB_URL) },
+                        modifier = Modifier.size(19.dp).clickable { onOpenUrl(BuildConfig.GITHUB_URL) },
                     )
                     if (BuildConfig.TELEGRAM_URL.isNotBlank()) {
                         Icon(
                             painter = painterResource(R.drawable.ic_tg),
                             contentDescription = stringResource(R.string.cd_telegram),
                             tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(20.dp).clickable { onOpenUrl(BuildConfig.TELEGRAM_URL) },
+                            modifier = Modifier.size(19.dp).clickable { onOpenUrl(BuildConfig.TELEGRAM_URL) },
                         )
                     }
                 }
@@ -269,11 +246,14 @@ fun KaoriosHomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (isMiuix) 2.dp else 6.dp),
             ) {
-                TopActionButton(isMiuix = isMiuix, icon = Icons.Filled.Refresh, desc = stringResource(R.string.btn_refresh)) {
+                TopActionButton(isMiuix = isMiuix, frosted = frosted, iconRes = R.drawable.ic_k_refresh, desc = stringResource(R.string.btn_refresh)) {
                     refreshTick++
                 }
-                TopActionButton(isMiuix = isMiuix, icon = Icons.Filled.Info, desc = stringResource(R.string.settings_about_donate)) {
+                TopActionButton(isMiuix = isMiuix, frosted = frosted, iconRes = R.drawable.ic_k_info, desc = stringResource(R.string.settings_about_donate)) {
                     onOpenDonate()
+                }
+                TopActionButton(isMiuix = isMiuix, frosted = frosted, iconRes = R.drawable.ic_k_power, desc = stringResource(R.string.kaorios_nav_tools)) {
+                    onOpenTools()
                 }
             }
         }
@@ -286,7 +266,7 @@ fun KaoriosHomeScreen(
                     .padding(vertical = if (isMiuix) GoldenRatio.SpaceMd else GoldenRatio.SpaceLg),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AppBadgeAvatar(sizeDp = if (isMiuix) 80 else 68, cornerDp = 22)
+            KaoriosBrandAvatar(sizeDp = if (isMiuix) 80 else 68, cornerDp = 22)
             Spacer(Modifier.height(GoldenRatio.SpaceMd))
             Text(
                 text = BuildConfig.APP_NAME,
@@ -299,7 +279,7 @@ fun KaoriosHomeScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "v${BuildConfig.VERSION_NAME} • ArundharaMods",
+                text = "App: v${BuildConfig.VERSION_NAME} • ArundharaMods",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -354,14 +334,14 @@ fun KaoriosHomeScreen(
                             Spacer(Modifier.width(4.dp))
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            painter = painterResource(R.drawable.ic_k_chev_r),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(15.dp),
                         )
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                HorizontalDivider(color = dividerColor)
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -425,12 +405,12 @@ fun KaoriosHomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    HorizontalDivider(color = dividerColor)
                 }
-                HardwareRow(Icons.Filled.DeveloperBoard, stringResource(R.string.kaorios_spec_chipset), specs.chipset, isMiuix)
-                HardwareRow(Icons.Filled.Memory, stringResource(R.string.kaorios_spec_ram), specs.ramSummary, isMiuix)
-                HardwareRow(Icons.Filled.BatteryChargingFull, stringResource(R.string.kaorios_spec_battery), specs.batterySummary, isMiuix)
-                HardwareRow(Icons.Filled.Smartphone, stringResource(R.string.kaorios_spec_resolution), specs.resolutionSummary, isMiuix)
+                HardwareRow(R.drawable.ic_k_cpu, stringResource(R.string.kaorios_spec_chipset), specs.chipset, isMiuix)
+                HardwareRow(R.drawable.ic_k_ram, stringResource(R.string.kaorios_spec_ram), specs.ramSummary, isMiuix)
+                HardwareRow(R.drawable.ic_k_batt, stringResource(R.string.kaorios_spec_battery), specs.batterySummary, isMiuix)
+                HardwareRow(R.drawable.ic_k_disp, stringResource(R.string.kaorios_spec_resolution), specs.resolutionSummary, isMiuix)
             }
         }
     }
@@ -447,17 +427,26 @@ fun KaoriosToolsScreen(
     bottomPadding: PaddingValues,
 ) {
     val isMiuix = layoutMode == UiLayoutMode.KAORIOS_MIUIX
-    val border = kaoriosCardBorder(layoutMode)
-    val cardColor = kaoriosCardColor()
+    val frosted = LocalFrostedGlassEnabled.current
+    val border = kaoriosGlassCardBorder(layoutMode, frosted)
+    val cardColor = kaoriosGlassCardColor(frosted)
     val cardShape = RoundedCornerShape(if (isMiuix) 20.dp else 22.dp)
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (frosted) 0.45f else 0.65f)
     val totalConnected = adbConnectedCount + fastbootConnectedCount
+    val isDark = LocalDarkTheme.current
+    val iconBoxBg =
+        if (frosted) {
+            if (isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        }
 
     val tools =
         listOf(
-            Triple(KaoriosToolPage.ADB, Icons.Filled.Terminal, R.string.kaorios_tool_adb_desc),
-            Triple(KaoriosToolPage.SCRCPY, Icons.AutoMirrored.Filled.ScreenShare, R.string.kaorios_tool_scrcpy_desc),
-            Triple(KaoriosToolPage.FASTBOOT, Icons.Filled.Usb, R.string.kaorios_tool_fastboot_desc),
-            Triple(KaoriosToolPage.FLASH, Icons.Filled.Bolt, R.string.kaorios_tool_flash_desc),
+            Triple(KaoriosToolPage.ADB, R.drawable.ic_k_tools, R.string.kaorios_tool_adb_desc),
+            Triple(KaoriosToolPage.SCRCPY, R.drawable.ic_k_screen, R.string.kaorios_tool_scrcpy_desc),
+            Triple(KaoriosToolPage.FASTBOOT, R.drawable.ic_k_usb, R.string.kaorios_tool_fastboot_desc),
+            Triple(KaoriosToolPage.FLASH, R.drawable.ic_k_flash, R.string.kaorios_tool_flash_desc),
         )
 
     Column(
@@ -481,7 +470,7 @@ fun KaoriosToolsScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                 )
-                TopActionButton(isMiuix = true, icon = Icons.Filled.Info, desc = stringResource(R.string.settings_about_donate)) {
+                TopActionButton(isMiuix = true, frosted = frosted, iconRes = R.drawable.ic_k_info, desc = stringResource(R.string.settings_about_donate)) {
                     onOpenDonate()
                 }
             }
@@ -492,10 +481,10 @@ fun KaoriosToolsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppBadgeAvatar(sizeDp = 26)
+                    KaoriosBrandAvatar(sizeDp = 26)
                     Text(text = BuildConfig.APP_NAME, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 }
-                TopActionButton(isMiuix = false, icon = Icons.Filled.Info, desc = stringResource(R.string.settings_about_donate)) {
+                TopActionButton(isMiuix = false, frosted = frosted, iconRes = R.drawable.ic_k_info, desc = stringResource(R.string.settings_about_donate)) {
                     onOpenDonate()
                 }
             }
@@ -527,16 +516,16 @@ fun KaoriosToolsScreen(
                                     if (isMiuix) {
                                         MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                                     } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHighest
+                                        iconBoxBg
                                     },
                                 ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = if (fastbootConnectedCount > 0) Icons.Filled.Bolt else Icons.Filled.Usb,
+                            painter = painterResource(if (fastbootConnectedCount > 0) R.drawable.ic_k_flash else R.drawable.ic_k_usb),
                             contentDescription = null,
                             tint = if (totalConnected > 0 || isMiuix) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(21.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -570,10 +559,7 @@ fun KaoriosToolsScreen(
                     }
                 }
                 if (!fastbootLabel.isNullOrBlank()) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 10.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = dividerColor)
                     Text(
                         text = fastbootLabel,
                         style = MaterialTheme.typography.bodySmall,
@@ -597,11 +583,12 @@ fun KaoriosToolsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = cardShape,
                 color = cardColor,
+                border = border,
             ) {
                 Column(modifier = Modifier.padding(horizontal = GoldenRatio.SpaceMd + 3.dp)) {
-                    tools.forEachIndexed { idx, (page, icon, descRes) ->
+                    tools.forEachIndexed { idx, (page, iconRes, descRes) ->
                         if (idx > 0) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                            HorizontalDivider(color = dividerColor)
                         }
                         Row(
                             modifier =
@@ -613,10 +600,10 @@ fun KaoriosToolsScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(
-                                imageVector = icon,
+                                painter = painterResource(iconRes),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(20.dp),
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -633,17 +620,17 @@ fun KaoriosToolsScreen(
                                 )
                             }
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                painter = painterResource(R.drawable.ic_k_chev_r),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(15.dp),
                             )
                         }
                     }
                 }
             }
         } else {
-            tools.forEach { (page, icon, descRes) ->
+            tools.forEach { (page, iconRes, descRes) ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = cardShape,
@@ -661,14 +648,14 @@ fun KaoriosToolsScreen(
                                 Modifier
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    .background(iconBoxBg),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = icon,
+                                painter = painterResource(iconRes),
                                 contentDescription = null,
                                 tint = if (page == KaoriosToolPage.FLASH) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(19.dp),
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -690,15 +677,15 @@ fun KaoriosToolsScreen(
                                 Modifier
                                     .size(30.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                                    .background(iconBoxBg)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (frosted) 0.5f else 1f), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                painter = painterResource(R.drawable.ic_k_arrow_r),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(15.dp),
                             )
                         }
                     }
@@ -741,25 +728,49 @@ fun KaoriosToolSubHeader(
 fun KaoriosBottomDock(
     selectedTab: KaoriosNavTab,
     layoutMode: UiLayoutMode,
-    frostedGlassEnabled: Boolean = false,
+    frostedGlassEnabled: Boolean = true,
     onSelectTab: (KaoriosNavTab) -> Unit,
 ) {
     val isDark = LocalDarkTheme.current
     val isMiuix = layoutMode == UiLayoutMode.KAORIOS_MIUIX
-    val dockColor =
+    val hazeState = LocalDockHazeState.current
+    val dockShape = RoundedCornerShape(50)
+
+    val dockFill =
         when {
-            frostedGlassEnabled && isDark -> Color(0xFF1C1C22).copy(alpha = 0.72f)
-            frostedGlassEnabled -> Color.White.copy(alpha = 0.78f)
+            frostedGlassEnabled && isDark -> Color(0xFF1C1C24).copy(alpha = 0.56f)
+            frostedGlassEnabled -> Color.White.copy(alpha = 0.62f)
             isDark -> MaterialTheme.colorScheme.surfaceContainerHigh
             else -> Color.White
         }
     val dockBorder =
         when {
-            frostedGlassEnabled && isDark -> BorderStroke(1.dp, Color.White.copy(alpha = 0.20f))
-            frostedGlassEnabled -> BorderStroke(1.dp, Color.White.copy(alpha = 0.90f))
+            frostedGlassEnabled && isDark ->
+                BorderStroke(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f)),
+                    ),
+                )
+            frostedGlassEnabled ->
+                BorderStroke(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.08f)),
+                    ),
+                )
             isMiuix -> null
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         }
+
+    // Active dock pill matches preview: translucent white glass pill + vibrant pink icon & label!
+    val activePillBg =
+        when {
+            isDark -> Color.White.copy(alpha = 0.16f)
+            frostedGlassEnabled -> Color.White.copy(alpha = 0.78f)
+            else -> Color.Black.copy(alpha = 0.08f)
+        }
+    val activeFg = if (isDark) Color(0xFFF5567C) else Color(0xFFC8105C)
 
     Box(
         modifier =
@@ -769,29 +780,45 @@ fun KaoriosBottomDock(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Surface(
+        val blurModifier =
+            if (frostedGlassEnabled && hazeState != null) {
+                Modifier.hazeEffect(
+                    state = hazeState,
+                    style = HazeStyle(
+                        backgroundColor = if (isDark) Color(0xFF111116) else Color(0xFFF4F2F7),
+                        tint = HazeTint(dockFill),
+                        blurRadius = 24.dp,
+                        noiseFactor = 0.04f,
+                    ),
+                )
+            } else {
+                Modifier.background(dockFill)
+            }
+
+        Box(
             modifier =
                 Modifier
                     .widthIn(max = 460.dp)
                     .fillMaxWidth()
                     .height(62.dp)
                     .shadow(
-                        elevation = if (isDark) 12.dp else 10.dp,
-                        shape = RoundedCornerShape(50),
-                        spotColor = Color.Black.copy(alpha = 0.25f),
-                    ),
-            shape = RoundedCornerShape(50),
-            color = dockColor,
-            border = dockBorder,
+                        elevation = if (isDark) 16.dp else 12.dp,
+                        shape = dockShape,
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.18f),
+                    )
+                    .clip(dockShape)
+                    .then(blurModifier)
+                    .then(if (dockBorder != null) Modifier.border(dockBorder, dockShape) else Modifier)
+                    .padding(5.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(5.dp),
+                modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 KaoriosNavTab.entries.forEach { tab ->
                     val selected = tab == selectedTab
                     val scale by animateFloatAsState(
-                        targetValue = if (selected) 1.0f else 0.94f,
+                        targetValue = if (selected) 1.02f else 0.94f,
                         animationSpec =
                             spring(
                                 dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -800,15 +827,10 @@ fun KaoriosBottomDock(
                         label = "dockScale",
                     )
                     val contentColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        targetValue = if (selected) activeFg else MaterialTheme.colorScheme.onSurfaceVariant,
                         label = "dockColor",
                     )
-                    val pillColor =
-                        if (selected) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.16f else 0.12f)
-                        } else {
-                            Color.Transparent
-                        }
+                    val iconRes = if (selected) tab.selectedIconRes else tab.unselectedIconRes
 
                     Column(
                         modifier =
@@ -820,7 +842,7 @@ fun KaoriosBottomDock(
                                     scaleY = scale
                                 }
                                 .clip(RoundedCornerShape(50))
-                                .background(pillColor)
+                                .background(if (selected) activePillBg else Color.Transparent)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
@@ -829,16 +851,16 @@ fun KaoriosBottomDock(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                            painter = painterResource(iconRes),
                             contentDescription = stringResource(tab.labelRes),
                             tint = contentColor,
                             modifier = Modifier.size(20.dp),
                         )
-                        Spacer(Modifier.height(1.dp))
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = stringResource(tab.labelRes),
                             fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                             color = contentColor,
                             maxLines = 1,
                         )
@@ -854,14 +876,6 @@ fun KaoriosBrandAvatar(
     sizeDp: Int,
     cornerDp: Int = sizeDp / 2,
 ) {
-    AppBadgeAvatar(sizeDp = sizeDp, cornerDp = cornerDp)
-}
-
-@Composable
-private fun AppBadgeAvatar(
-    sizeDp: Int,
-    cornerDp: Int = sizeDp / 2,
-) {
     Box(
         modifier =
             Modifier
@@ -874,12 +888,13 @@ private fun AppBadgeAvatar(
             painter = painterResource(R.drawable.ic_splash_logo),
             contentDescription = BuildConfig.APP_NAME,
             contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = 1.65f
-                    scaleY = 1.65f
-                },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.65f
+                        scaleY = 1.65f
+                    },
         )
     }
 }
@@ -887,24 +902,25 @@ private fun AppBadgeAvatar(
 @Composable
 private fun TopActionButton(
     isMiuix: Boolean,
-    icon: ImageVector,
+    frosted: Boolean,
+    @DrawableRes iconRes: Int,
     desc: String,
     onClick: () -> Unit,
 ) {
     if (isMiuix) {
         IconButton(onClick = onClick) {
-            Icon(imageVector = icon, contentDescription = desc, modifier = Modifier.size(21.dp))
+            Icon(painter = painterResource(iconRes), contentDescription = desc, modifier = Modifier.size(18.dp))
         }
     } else {
         Surface(
             modifier = Modifier.size(34.dp),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            color = kaoriosGlassCardColor(frosted),
+            border = kaoriosGlassCardBorder(UiLayoutMode.KAORIOS_STANDARD, frosted),
             onClick = onClick,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(imageVector = icon, contentDescription = desc, modifier = Modifier.size(17.dp))
+                Icon(painter = painterResource(iconRes), contentDescription = desc, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -912,7 +928,7 @@ private fun TopActionButton(
 
 @Composable
 private fun HardwareRow(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     label: String,
     value: String,
     isMiuix: Boolean,
@@ -922,10 +938,10 @@ private fun HardwareRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(iconRes),
             contentDescription = null,
             tint = if (isMiuix) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(19.dp),
+            modifier = Modifier.size(18.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(

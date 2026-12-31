@@ -37,8 +37,8 @@ android {
         applicationId = "com.arundhara.dioxamine"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10011
-        versionName = "0.0.11"
+        versionCode = 10010
+        versionName = "0.0.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables {
@@ -132,6 +132,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.haze)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.coroutines.core)

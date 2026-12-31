@@ -67,6 +67,9 @@ import io.github.rhythmcache.dioxamine.fastboot.FastbootViewModel
 import io.github.rhythmcache.dioxamine.fastboot.ListenForFastbootDevices
 import io.github.rhythmcache.dioxamine.flash.FlashScriptScreen
 import io.github.rhythmcache.dioxamine.flash.FlashScriptViewModel
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import io.github.rhythmcache.dioxamine.home.KaoriosAmbientBackdrop
 import io.github.rhythmcache.dioxamine.home.KaoriosBottomDock
 import io.github.rhythmcache.dioxamine.home.KaoriosHomeScreen
 import io.github.rhythmcache.dioxamine.home.KaoriosNavTab
@@ -74,6 +77,8 @@ import io.github.rhythmcache.dioxamine.home.KaoriosSettingsScreen
 import io.github.rhythmcache.dioxamine.home.KaoriosToolPage
 import io.github.rhythmcache.dioxamine.home.KaoriosToolSubHeader
 import io.github.rhythmcache.dioxamine.home.KaoriosToolsScreen
+import io.github.rhythmcache.dioxamine.home.LocalDockHazeState
+import io.github.rhythmcache.dioxamine.home.LocalFrostedGlassEnabled
 import io.github.rhythmcache.dioxamine.scrcpy.ScrcpyScreen
 import io.github.rhythmcache.dioxamine.scrcpy.ScrcpyViewModel
 import io.github.rhythmcache.dioxamine.settings.DonateDialog
@@ -180,7 +185,11 @@ class MainActivity : AppCompatActivity() {
                 useMonet = currentUseMonet,
                 uiLayoutMode = currentUiLayoutMode,
             ) {
-                DioxamineApp(keyDir = filesDir, uiLayoutMode = currentUiLayoutMode)
+                DioxamineApp(
+                    keyDir = filesDir,
+                    uiLayoutMode = currentUiLayoutMode,
+                    isAmoled = currentAppTheme == AppTheme.AMOLED,
+                )
             }
         }
     }
@@ -190,6 +199,7 @@ class MainActivity : AppCompatActivity() {
 fun DioxamineApp(
     keyDir: File,
     uiLayoutMode: UiLayoutMode = UiLayoutMode.KAORIOS_STANDARD,
+    isAmoled: Boolean = false,
 ) {
     val context = LocalContext.current
     val tabs = Tab.entries
@@ -232,12 +242,12 @@ fun DioxamineApp(
     var kaoriosTab by remember { mutableStateOf(KaoriosNavTab.HOME) }
     var kaoriosToolPage by remember { mutableStateOf<KaoriosToolPage?>(null) }
     val appPrefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-    var frostedGlassDock by remember { mutableStateOf(appPrefs.getBoolean("frosted_glass_dock", false)) }
+    var frostedGlassDock by remember { mutableStateOf(appPrefs.getBoolean("frosted_glass_dock", true)) }
 
     DisposableEffect(appPrefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
             if (key == "frosted_glass_dock") {
-                frostedGlassDock = p.getBoolean("frosted_glass_dock", false)
+                frostedGlassDock = p.getBoolean("frosted_glass_dock", true)
             }
         }
         appPrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -360,108 +370,122 @@ fun DioxamineApp(
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+        val dockHazeState = rememberHazeState()
+        CompositionLocalProvider(
+            LocalDockHazeState provides dockHazeState,
+            LocalFrostedGlassEnabled provides frostedGlassDock,
         ) {
-            val dockPadding = PaddingValues(bottom = if (showBottomDock) 86.dp else 0.dp)
             Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.TopCenter,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
             ) {
+                val dockPadding = PaddingValues(bottom = if (showBottomDock) 86.dp else 0.dp)
+                // Haze source captures ambient orbs + scrolling screens so the floating dock blurs real content behind it
                 Box(
-                    modifier = if (isFullScreen) {
-                        Modifier.fillMaxSize()
-                    } else {
-                        Modifier
-                            .fillMaxSize()
-                            .widthIn(
-                                max = if (kaoriosToolPage == KaoriosToolPage.FLASH || kaoriosToolPage == KaoriosToolPage.SCRCPY) {
-                                    GoldenRatio.MaxContentWidth
-                                } else {
-                                    GoldenRatio.MaxSinglePaneWidth
-                                },
-                            )
-                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .hazeSource(state = dockHazeState),
                 ) {
-                    val tool = kaoriosToolPage
-                    if (tool != null) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            if (!isFullScreen) {
-                                KaoriosToolSubHeader(
-                                    title = stringResource(tool.titleRes),
-                                    onBack = { kaoriosToolPage = null },
-                                )
-                            }
-                            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                                when (tool) {
-                                    KaoriosToolPage.ADB -> AdbScreen(vm)
-                                    KaoriosToolPage.SCRCPY -> ScrcpyScreen(vm, scrcpyVm = scrcpyVm, onFullScreenChange = { isScrcpyFullScreen = it })
-                                    KaoriosToolPage.FASTBOOT -> FastbootScreen(fastbootVm)
-                                    KaoriosToolPage.FLASH -> FlashScriptScreen(fastbootVm = fastbootVm, flashVm = flashVm)
-                                }
-                            }
-                        }
-                    } else {
-                        when (kaoriosTab) {
-                            KaoriosNavTab.HOME ->
-                                KaoriosHomeScreen(
-                                    adbConnectedCount = adbConnectedCount,
-                                    fastbootConnectedCount = fastbootConnectedCount,
-                                    layoutMode = uiLayoutMode,
-                                    onOpenDonate = { showHomeDonateDialog = true },
-                                    onOpenTools = { kaoriosTab = KaoriosNavTab.TOOLS },
-                                    onOpenUrl = openUrl,
-                                    bottomPadding = dockPadding,
-                                )
-                            KaoriosNavTab.TOOLS ->
-                                KaoriosToolsScreen(
-                                    adbConnectedCount = adbConnectedCount,
-                                    fastbootConnectedCount = fastbootConnectedCount,
-                                    fastbootLabel = fastbootLabel,
-                                    layoutMode = uiLayoutMode,
-                                    onSelectTool = { kaoriosToolPage = it },
-                                    onOpenDonate = { showHomeDonateDialog = true },
-                                    bottomPadding = dockPadding,
-                                )
-                            KaoriosNavTab.PLUGINS ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .then(if (isFullScreen) Modifier else Modifier.statusBarsPadding().padding(bottom = dockPadding.calculateBottomPadding())),
-                                ) {
-                                    PluginsScreen(
-                                        vm = vm,
-                                        fastbootVm = fastbootVm,
-                                        pluginRepo = pluginRepo,
-                                        permissionGate = permissionGate,
-                                        dialogGate = dialogGate,
-                                        safBridge = safBridge,
-                                        onPluginActiveChange = { isPluginActive = it },
+                    KaoriosAmbientBackdrop(enabled = frostedGlassDock, isAmoled = isAmoled)
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        Box(
+                            modifier = if (isFullScreen) {
+                                Modifier.fillMaxSize()
+                            } else {
+                                Modifier
+                                    .fillMaxSize()
+                                    .widthIn(
+                                        max = if (kaoriosToolPage == KaoriosToolPage.FLASH || kaoriosToolPage == KaoriosToolPage.SCRCPY) {
+                                            GoldenRatio.MaxContentWidth
+                                        } else {
+                                            GoldenRatio.MaxSinglePaneWidth
+                                        },
                                     )
+                            },
+                        ) {
+                            val tool = kaoriosToolPage
+                            if (tool != null) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    if (!isFullScreen) {
+                                        KaoriosToolSubHeader(
+                                            title = stringResource(tool.titleRes),
+                                            onBack = { kaoriosToolPage = null },
+                                        )
+                                    }
+                                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                        when (tool) {
+                                            KaoriosToolPage.ADB -> AdbScreen(vm)
+                                            KaoriosToolPage.SCRCPY -> ScrcpyScreen(vm, scrcpyVm = scrcpyVm, onFullScreenChange = { isScrcpyFullScreen = it })
+                                            KaoriosToolPage.FASTBOOT -> FastbootScreen(fastbootVm)
+                                            KaoriosToolPage.FLASH -> FlashScriptScreen(fastbootVm = fastbootVm, flashVm = flashVm)
+                                        }
+                                    }
                                 }
-                            KaoriosNavTab.SETTINGS ->
-                                KaoriosSettingsScreen(
-                                    vm = vm,
-                                    layoutMode = uiLayoutMode,
-                                    bottomPadding = dockPadding,
-                                )
+                            } else {
+                                when (kaoriosTab) {
+                                    KaoriosNavTab.HOME ->
+                                        KaoriosHomeScreen(
+                                            adbConnectedCount = adbConnectedCount,
+                                            fastbootConnectedCount = fastbootConnectedCount,
+                                            layoutMode = uiLayoutMode,
+                                            onOpenDonate = { showHomeDonateDialog = true },
+                                            onOpenTools = { kaoriosTab = KaoriosNavTab.TOOLS },
+                                            onOpenUrl = openUrl,
+                                            bottomPadding = dockPadding,
+                                        )
+                                    KaoriosNavTab.TOOLS ->
+                                        KaoriosToolsScreen(
+                                            adbConnectedCount = adbConnectedCount,
+                                            fastbootConnectedCount = fastbootConnectedCount,
+                                            fastbootLabel = fastbootLabel,
+                                            layoutMode = uiLayoutMode,
+                                            onSelectTool = { kaoriosToolPage = it },
+                                            onOpenDonate = { showHomeDonateDialog = true },
+                                            bottomPadding = dockPadding,
+                                        )
+                                    KaoriosNavTab.PLUGINS ->
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .then(if (isFullScreen) Modifier else Modifier.statusBarsPadding().padding(bottom = dockPadding.calculateBottomPadding())),
+                                        ) {
+                                            PluginsScreen(
+                                                vm = vm,
+                                                fastbootVm = fastbootVm,
+                                                pluginRepo = pluginRepo,
+                                                permissionGate = permissionGate,
+                                                dialogGate = dialogGate,
+                                                safBridge = safBridge,
+                                                onPluginActiveChange = { isPluginActive = it },
+                                            )
+                                        }
+                                    KaoriosNavTab.SETTINGS ->
+                                        KaoriosSettingsScreen(
+                                            vm = vm,
+                                            layoutMode = uiLayoutMode,
+                                            bottomPadding = dockPadding,
+                                        )
+                                }
+                            }
                         }
                     }
                 }
-            }
-            if (showBottomDock) {
-                Box(modifier = Modifier.align(Alignment.BottomCenter)) {
-                    KaoriosBottomDock(
-                        selectedTab = kaoriosTab,
-                        layoutMode = uiLayoutMode,
-                        frostedGlassEnabled = frostedGlassDock,
-                        onSelectTab = { newTab ->
-                            kaoriosToolPage = null
-                            kaoriosTab = newTab
-                        },
-                    )
+                if (showBottomDock) {
+                    Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                        KaoriosBottomDock(
+                            selectedTab = kaoriosTab,
+                            layoutMode = uiLayoutMode,
+                            frostedGlassEnabled = frostedGlassDock,
+                            onSelectTab = { newTab ->
+                                kaoriosToolPage = null
+                                kaoriosTab = newTab
+                            },
+                        )
+                    }
                 }
             }
         }

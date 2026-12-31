@@ -16,12 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.rhythmcache.dioxamine.R
 import io.github.rhythmcache.dioxamine.core.LocalUiLayoutMode
 import io.github.rhythmcache.dioxamine.core.UiLayoutMode
+import io.github.rhythmcache.dioxamine.home.LocalFrostedGlassEnabled
+import io.github.rhythmcache.dioxamine.home.kaoriosGlassCardBorder
+import io.github.rhythmcache.dioxamine.home.kaoriosGlassCardColor
 
 @Composable
 fun AdbActionTile(
@@ -38,11 +42,12 @@ fun AdbActionTile(
     val contentAlpha = if (enabled) 1f else 0.42f
 
     if (isKaorios) {
+        val frosted = LocalFrostedGlassEnabled.current
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(if (isStd) 20.dp else 18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = if (isStd) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+            color = kaoriosGlassCardColor(frosted),
+            border = kaoriosGlassCardBorder(layoutMode, frosted),
             enabled = enabled,
             onClick = onClick,
         ) {
@@ -106,7 +111,7 @@ fun AdbActionTile(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            painter = painterResource(R.drawable.ic_k_arrow_r),
                             contentDescription = stringResource(R.string.cd_open_details),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
                             modifier = Modifier.size(15.dp),
@@ -114,10 +119,10 @@ fun AdbActionTile(
                     }
                 } else {
                     Icon(
-                        imageVector = trailingIcon,
+                        painter = painterResource(R.drawable.ic_k_chev_r),
                         contentDescription = stringResource(R.string.cd_open_details),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
