@@ -87,8 +87,8 @@ fun SettingsScreen(vm: AdbViewModel) {
     var uiLayoutMode by remember {
         mutableStateOf(
             runCatching {
-                UiLayoutMode.valueOf(prefs.getString("ui_layout_mode", UiLayoutMode.CLASSIC.name) ?: UiLayoutMode.CLASSIC.name)
-            }.getOrDefault(UiLayoutMode.CLASSIC),
+                UiLayoutMode.valueOf(prefs.getString("ui_layout_mode", UiLayoutMode.KAORIOS_STANDARD.name) ?: UiLayoutMode.KAORIOS_STANDARD.name)
+            }.getOrDefault(UiLayoutMode.KAORIOS_STANDARD),
         )
     }
 

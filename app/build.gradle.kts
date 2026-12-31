@@ -37,8 +37,8 @@ android {
         applicationId = "com.arundhara.dioxamine"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10009
-        versionName = "0.0.9"
+        versionCode = 10010
+        versionName = "0.0.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables {

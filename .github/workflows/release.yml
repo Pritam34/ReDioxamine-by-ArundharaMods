@@ -7,6 +7,11 @@ on:
         description: 'Commit SHA (or tag) to checkout and build'
         required: true
         default: ''
+      publish:
+        description: 'Publish GitHub Release and tag (set false to build signed APK artifact only)'
+        required: false
+        type: boolean
+        default: true
 
 env:
   NDK_VERSION: "29.0.14206865"
@@ -118,6 +123,7 @@ jobs:
             app/src/main/assets/scrcpy-server.jar
 
   release:
+    if: ${{ inputs.publish != false }}
     needs:
       - extract-version
       - build

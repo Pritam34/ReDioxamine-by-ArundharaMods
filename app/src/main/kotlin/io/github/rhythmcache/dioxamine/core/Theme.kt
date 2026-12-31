@@ -240,7 +240,7 @@ val LocalDarkTheme = staticCompositionLocalOf { false }
 fun DioxamineTheme(
     appTheme: AppTheme = AppTheme.SYSTEM,
     useMonet: Boolean = false,
-    uiLayoutMode: UiLayoutMode = UiLayoutMode.CLASSIC,
+    uiLayoutMode: UiLayoutMode = UiLayoutMode.KAORIOS_STANDARD,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (appTheme) {

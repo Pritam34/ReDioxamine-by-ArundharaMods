@@ -5,8 +5,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.rhythmcache.dioxamine.R
 
 /**
- * Switchable top-level UI layout modes. [CLASSIC] remains the default until the user picks a
- * testing layout to promote.
+ * Switchable top-level UI layout modes. [KAORIOS_STANDARD] is the default; [KAORIOS_MIUIX] and
+ * [CLASSIC] remain switchable inside Settings.
  */
 enum class UiLayoutMode(@StringRes val labelRes: Int) {
     CLASSIC(R.string.ui_layout_classic),
@@ -14,4 +14,4 @@ enum class UiLayoutMode(@StringRes val labelRes: Int) {
     KAORIOS_MIUIX(R.string.ui_layout_kaorios_miuix),
 }
 
-val LocalUiLayoutMode = staticCompositionLocalOf { UiLayoutMode.CLASSIC }
+val LocalUiLayoutMode = staticCompositionLocalOf { UiLayoutMode.KAORIOS_STANDARD }

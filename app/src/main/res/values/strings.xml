@@ -1022,12 +1022,12 @@
     <string name="plugin_force_exit_prompt">Press back once more to force exit plugin</string>
     <string name="plugin_force_exit_done">Exited plugin</string>
 
-    <!-- UI Layout Modes (Testing) -->
+    <!-- UI Layout Modes -->
     <string name="ui_layout_classic">Classic</string>
     <string name="ui_layout_kaorios_standard">Standard</string>
     <string name="ui_layout_kaorios_miuix">MIUIX</string>
-    <string name="settings_ui_layout_title">UI Layout Style (Testing)</string>
-    <string name="settings_ui_layout_desc">Try the flat solid Standard or MIUIX bottom-dock layouts. Classic remains the default until you finalize.</string>
+    <string name="settings_ui_layout_title">UI Layout Style</string>
+    <string name="settings_ui_layout_desc">Standard (flat solid bottom-dock) is the default. Switch to MIUIX or Classic anytime.</string>
 
     <!-- Kaorios-Inspired Shell Strings -->
     <string name="kaorios_nav_home">Home</string>

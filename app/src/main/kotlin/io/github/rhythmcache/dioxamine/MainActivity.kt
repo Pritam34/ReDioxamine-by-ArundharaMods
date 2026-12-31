@@ -152,8 +152,8 @@ class MainActivity : AppCompatActivity() {
             var currentUiLayoutMode by remember {
                 mutableStateOf(
                     runCatching {
-                        UiLayoutMode.valueOf(prefsState.getString("ui_layout_mode", UiLayoutMode.CLASSIC.name) ?: UiLayoutMode.CLASSIC.name)
-                    }.getOrDefault(UiLayoutMode.CLASSIC),
+                        UiLayoutMode.valueOf(prefsState.getString("ui_layout_mode", UiLayoutMode.KAORIOS_STANDARD.name) ?: UiLayoutMode.KAORIOS_STANDARD.name)
+                    }.getOrDefault(UiLayoutMode.KAORIOS_STANDARD),
                 )
             }
 
@@ -166,8 +166,8 @@ class MainActivity : AppCompatActivity() {
                         currentUseMonet = prefs.getBoolean("use_monet", false)
                     } else if (key == "ui_layout_mode") {
                         currentUiLayoutMode = runCatching {
-                            UiLayoutMode.valueOf(prefs.getString("ui_layout_mode", UiLayoutMode.CLASSIC.name) ?: UiLayoutMode.CLASSIC.name)
-                        }.getOrDefault(UiLayoutMode.CLASSIC)
+                            UiLayoutMode.valueOf(prefs.getString("ui_layout_mode", UiLayoutMode.KAORIOS_STANDARD.name) ?: UiLayoutMode.KAORIOS_STANDARD.name)
+                        }.getOrDefault(UiLayoutMode.KAORIOS_STANDARD)
                     }
                 }
                 prefsState.registerOnSharedPreferenceChangeListener(listener)
@@ -188,7 +188,7 @@ class MainActivity : AppCompatActivity() {
 @Composable
 fun DioxamineApp(
     keyDir: File,
-    uiLayoutMode: UiLayoutMode = UiLayoutMode.CLASSIC,
+    uiLayoutMode: UiLayoutMode = UiLayoutMode.KAORIOS_STANDARD,
 ) {
     val context = LocalContext.current
     val tabs = Tab.entries
