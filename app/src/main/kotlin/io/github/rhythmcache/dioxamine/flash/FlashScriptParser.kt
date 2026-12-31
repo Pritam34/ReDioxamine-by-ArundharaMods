@@ -82,8 +82,11 @@ sealed class FlashStep {
  * into safe [FlashStep] items executed directly over `fastboot-kt` instead of invoking `/bin/sh`.
  */
 object FlashScriptParser {
-    private val PRODUCT_CHECK_REGEX =
-        Regex("""grep\s+(?:-[a-zA-Z]+\s+)*["']?\^product:\s*\*?([^"'|\s&;]+)["']?""")
+    private val PRODUCT_CHECK_QUOTED_REGEX =
+        Regex("""grep\s+(?:-[a-zA-Z]+\s+)*["']\^product:\s*\*?([^"']+)["']""")
+    private val PRODUCT_CHECK_UNQUOTED_REGEX =
+        Regex("""grep\s+(?:-[a-zA-Z]+\s+)*\^product:\s*\*?([^|\s&;]+)""")
+    private val CONTROL_PREFIX_REGEX = Regex("""^(?:then|else|do)\s+""")
     private val REDIRECTION_REGEX = Regex("""^\d*>&?\d+$""")
     private val ASSIGNMENT_REGEX = Regex("""^[A-Za-z_][A-Za-z0-9_]*=.*$""")
     private val FASTBOOT_BIN_REGEX =
@@ -125,16 +128,40 @@ object FlashScriptParser {
         return paths.toList()
     }
 
+    /** Returns true if any parsed step locks the bootloader (`oem lock` / `flashing lock`). */
+    fun containsBootloaderLock(steps: List<FlashStep>): Boolean =
+        steps.any { step ->
+            if (step !is FlashStep.RawCommand) return@any false
+            val cmd = step.wireCommand.trim().lowercase()
+            cmd == "oem lock" || cmd.startsWith("oem lock ") ||
+                cmd == "flashing lock" || cmd.startsWith("flashing lock ") ||
+                cmd == "flashing lock_critical"
+        }
+
+    private fun stripLeadingControlKeywords(segment: String): String {
+        var cur = segment.trimStart()
+        while (true) {
+            val match = CONTROL_PREFIX_REGEX.find(cur) ?: break
+            cur = cur.substring(match.range.last + 1).trimStart()
+        }
+        return cur
+    }
+
     private fun parseCommandSegment(
         lineNumber: Int,
         segment: String,
     ): List<FlashStep> {
-        // Drop trailing "|| { echo ...; exit 1; }" / "|| exit 1" fallback after product check or flash
-        val mainPipePart = stripFallbackBranch(segment)
+        val unwrapped = stripLeadingControlKeywords(segment)
+        if (unwrapped.isEmpty()) return emptyList()
 
-        // Special-case Xiaomi-style product guard: fastboot $* getvar product 2>&1 | grep "^product: *alioth"
+        // Drop trailing "|| { echo ...; exit 1; }" / "|| exit 1" fallback after product check or flash
+        val mainPipePart = stripFallbackBranch(unwrapped)
+
+        // Special-case Xiaomi-style product guard: fastboot $* getvar product 2>&1 | grep -E "^product: *(onyx|onyx_in)$"
         if (mainPipePart.contains("getvar") && mainPipePart.contains("product") && mainPipePart.contains("|")) {
-            val match = PRODUCT_CHECK_REGEX.find(mainPipePart)
+            val match =
+                PRODUCT_CHECK_QUOTED_REGEX.find(mainPipePart)
+                    ?: PRODUCT_CHECK_UNQUOTED_REGEX.find(mainPipePart)
             if (match != null) {
                 return listOf(
                     FlashStep.VerifyProduct(
@@ -355,17 +382,19 @@ object FlashScriptParser {
         partition: String,
         slotFlag: String?,
     ): List<String> {
-        if (slotFlag == "all" && !partition.endsWith("_a") && !partition.endsWith("_b")) {
-            return listOf("${partition}_a", "${partition}_b")
+        val isAbPartition = partition.endsWith("_ab")
+        val base = if (isAbPartition) partition.removeSuffix("_ab") else partition
+        val hasExplicitSlot = base.endsWith("_a") || base.endsWith("_b")
+        if (slotFlag == "all" && !hasExplicitSlot) {
+            return listOf("${base}_a", "${base}_b")
         }
-        if (slotFlag == "a" && !partition.endsWith("_a") && !partition.endsWith("_b")) {
-            return listOf("${partition}_a")
+        if (slotFlag == "a" && !hasExplicitSlot) {
+            return listOf("${base}_a")
         }
-        if (slotFlag == "b" && !partition.endsWith("_a") && !partition.endsWith("_b")) {
-            return listOf("${partition}_b")
+        if (slotFlag == "b" && !hasExplicitSlot) {
+            return listOf("${base}_b")
         }
-        if (partition.endsWith("_ab")) {
-            val base = partition.removeSuffix("_ab")
+        if (isAbPartition) {
             return listOf("${base}_a", "${base}_b")
         }
         return listOf(partition)

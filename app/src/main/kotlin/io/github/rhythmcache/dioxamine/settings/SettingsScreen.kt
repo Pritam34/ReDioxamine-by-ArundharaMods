@@ -57,6 +57,7 @@ import io.github.rhythmcache.dioxamine.core.AppReleaseInfo
 import io.github.rhythmcache.dioxamine.core.AppTheme
 import io.github.rhythmcache.dioxamine.core.DioxForegroundService
 import io.github.rhythmcache.dioxamine.core.DeviceInfoCollector
+import io.github.rhythmcache.dioxamine.core.UiLayoutMode
 import io.github.rhythmcache.dioxamine.core.UpdateChecker
 import io.github.rhythmcache.dioxamine.plugin.PermissionPolicy
 import io.github.rhythmcache.dioxamine.plugin.PluginManifest
@@ -81,6 +82,14 @@ fun SettingsScreen(vm: AdbViewModel) {
 
     var useMonet by remember {
         mutableStateOf(prefs.getBoolean("use_monet", false))
+    }
+
+    var uiLayoutMode by remember {
+        mutableStateOf(
+            runCatching {
+                UiLayoutMode.valueOf(prefs.getString("ui_layout_mode", UiLayoutMode.CLASSIC.name) ?: UiLayoutMode.CLASSIC.name)
+            }.getOrDefault(UiLayoutMode.CLASSIC),
+        )
     }
 
     var loggingEnabled by remember {
@@ -279,7 +288,7 @@ fun SettingsScreen(vm: AdbViewModel) {
         // -- Theme Settings Card (Expandable) ------------------------
         ExpandableSettingsCard(
             title = stringResource(R.string.settings_theme_title),
-            subtitle = "${stringResource(themeMode.labelRes)} • " +
+            subtitle = "${stringResource(themeMode.labelRes)} • ${stringResource(uiLayoutMode.labelRes)} • " +
                 stringResource(
                     if (useMonet && isMonetSupported) {
                         R.string.settings_ui_style_material_you
@@ -291,6 +300,49 @@ fun SettingsScreen(vm: AdbViewModel) {
             expanded = themeExpanded,
             onToggle = { themeExpanded = !themeExpanded }
         ) {
+                        // Layout Mode Selector: Classic (default) vs Kaorios Standard vs MIUIX (testing)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.settings_ui_layout_title),
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                stringResource(R.string.settings_ui_layout_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                UiLayoutMode.entries.forEach { mode ->
+                                    val selected = mode == uiLayoutMode
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = {
+                                            uiLayoutMode = mode
+                                            prefs.edit().putString("ui_layout_mode", mode.name).apply()
+                                        },
+                                        label = {
+                                            Text(
+                                                stringResource(mode.labelRes),
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                         // UI Style Selector: HyperOS vs Google Material You (Monet)
                         Column(
                             modifier = Modifier

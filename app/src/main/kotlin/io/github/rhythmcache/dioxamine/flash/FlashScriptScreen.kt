@@ -1,6 +1,9 @@
 package io.github.rhythmcache.dioxamine.flash
 
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -44,8 +48,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +80,93 @@ fun FlashScriptScreen(
     flashVm: FlashScriptViewModel,
 ) {
     val context = LocalContext.current
+    var showFlashConfirmDialog by remember { mutableStateOf(false) }
+    var hostBatteryPercent by remember { mutableIntStateOf(-1) }
+    val unsupportedSteps = flashVm.parsedSteps.filterIsInstance<FlashStep.Unsupported>()
+    val locksBootloader = FlashScriptParser.containsBootloaderLock(flashVm.parsedSteps)
+
+    if (showFlashConfirmDialog) {
+        val isLowBattery = hostBatteryPercent in 0..29
+        val batteryLabel = if (hostBatteryPercent >= 0) "$hostBatteryPercent%" else "Unknown"
+        AlertDialog(
+            onDismissRequest = { showFlashConfirmDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = if (isLowBattery || locksBootloader) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                )
+            },
+            title = {
+                Text(
+                    text = if (isLowBattery) {
+                        stringResource(R.string.flash_low_battery_title, hostBatteryPercent)
+                    } else {
+                        stringResource(R.string.flash_confirm_title)
+                    },
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(GoldenRatio.SpaceSm)) {
+                    if (isLowBattery) {
+                        Text(
+                            text = stringResource(R.string.flash_low_battery_msg, hostBatteryPercent),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(
+                                R.string.flash_confirm_msg,
+                                flashVm.selectedScript?.displayName ?: "script.sh",
+                                flashVm.parsedSteps.size,
+                                batteryLabel,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (locksBootloader) {
+                        Text(
+                            text = stringResource(R.string.flash_lock_warning_msg),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.flash_risk_disclaimer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showFlashConfirmDialog = false
+                        flashVm.startFlashing(context, fastbootVm)
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.flash_proceed_at_risk),
+                        color = if (isLowBattery || locksBootloader) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+            dismissButton = {
+                Button(onClick = { showFlashConfirmDialog = false }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            },
+        )
+    }
+
+    val openConfirmDialog = {
+        hostBatteryPercent = readHostBatteryPercent(context)
+        showFlashConfirmDialog = true
+    }
     val listState = rememberLazyListState()
 
     val folderPicker =
@@ -133,7 +230,10 @@ fun FlashScriptScreen(
                         cardShape = cardShape,
                         containerColor = glassContainer,
                         border = glassBorder,
+                        unsupportedSteps = unsupportedSteps,
+                        locksBootloader = locksBootloader,
                         onPickFolder = { folderPicker.launch(null) },
+                        onRequestStart = openConfirmDialog,
                     )
                 }
                 FlashLogConsoleCard(
@@ -160,7 +260,10 @@ fun FlashScriptScreen(
                     cardShape = cardShape,
                     containerColor = glassContainer,
                     border = glassBorder,
+                    unsupportedSteps = unsupportedSteps,
+                    locksBootloader = locksBootloader,
                     onPickFolder = { folderPicker.launch(null) },
+                    onRequestStart = openConfirmDialog,
                 )
                 FlashLogConsoleCard(
                     flashVm = flashVm,
@@ -238,7 +341,10 @@ private fun FlashControlsCard(
     cardShape: Shape,
     containerColor: Color,
     border: BorderStroke,
+    unsupportedSteps: List<FlashStep.Unsupported>,
+    locksBootloader: Boolean,
     onPickFolder: () -> Unit,
+    onRequestStart: () -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -357,12 +463,69 @@ private fun FlashControlsCard(
                 }
             }
 
+            if (unsupportedSteps.isNotEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(GoldenRatio.RadiusMd),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = GoldenRatio.SpaceMd, vertical = GoldenRatio.SpaceSm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.Error,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(GoldenRatio.SpaceSm))
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.flash_unsupported_warning,
+                                    unsupportedSteps.size,
+                                    unsupportedSteps.first().lineNumber,
+                                    unsupportedSteps.first().reason,
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
+            }
+
+            if (locksBootloader) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(GoldenRatio.RadiusMd),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = GoldenRatio.SpaceMd, vertical = GoldenRatio.SpaceSm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(GoldenRatio.SpaceSm))
+                        Text(
+                            text = stringResource(R.string.flash_lock_warning_banner),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
+            }
+
             val canStart =
                 !flashVm.isRunning &&
                     fastbootVm.isConnected &&
                     flashVm.selectedScript != null &&
                     flashVm.parsedSteps.isNotEmpty() &&
-                    flashVm.missingImages.isEmpty()
+                    flashVm.missingImages.isEmpty() &&
+                    unsupportedSteps.isEmpty()
 
             if (flashVm.isRunning) {
                 Button(
@@ -377,7 +540,7 @@ private fun FlashControlsCard(
                 }
             } else {
                 Button(
-                    onClick = { flashVm.startFlashing(context, fastbootVm) },
+                    onClick = onRequestStart,
                     enabled = canStart,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(GoldenRatio.RadiusLg),
@@ -546,4 +709,14 @@ private fun FlashLogConsoleCard(
             }
         }
     }
+}
+
+private fun readHostBatteryPercent(context: Context): Int {
+    val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+    val prop = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+    if (prop in 0..100) return prop
+    val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return -1
+    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+    return if (level >= 0 && scale > 0) ((level * 100) / scale).coerceIn(0, 100) else -1
 }

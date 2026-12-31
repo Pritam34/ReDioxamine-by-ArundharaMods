@@ -67,8 +67,15 @@ import io.github.rhythmcache.dioxamine.fastboot.FastbootViewModel
 import io.github.rhythmcache.dioxamine.fastboot.ListenForFastbootDevices
 import io.github.rhythmcache.dioxamine.flash.FlashScriptScreen
 import io.github.rhythmcache.dioxamine.flash.FlashScriptViewModel
+import io.github.rhythmcache.dioxamine.home.KaoriosBottomDock
+import io.github.rhythmcache.dioxamine.home.KaoriosHomeScreen
+import io.github.rhythmcache.dioxamine.home.KaoriosNavTab
+import io.github.rhythmcache.dioxamine.home.KaoriosToolPage
+import io.github.rhythmcache.dioxamine.home.KaoriosToolSubHeader
+import io.github.rhythmcache.dioxamine.home.KaoriosToolsScreen
 import io.github.rhythmcache.dioxamine.scrcpy.ScrcpyScreen
 import io.github.rhythmcache.dioxamine.scrcpy.ScrcpyViewModel
+import io.github.rhythmcache.dioxamine.settings.DonateDialog
 import io.github.rhythmcache.dioxamine.settings.SettingsScreen
 import io.github.rhythmcache.dioxamine.plugin.PluginsScreen
 import kotlinx.coroutines.launch
@@ -142,6 +149,14 @@ class MainActivity : AppCompatActivity() {
                 mutableStateOf(prefsState.getBoolean("use_monet", false))
             }
 
+            var currentUiLayoutMode by remember {
+                mutableStateOf(
+                    runCatching {
+                        UiLayoutMode.valueOf(prefsState.getString("ui_layout_mode", UiLayoutMode.CLASSIC.name) ?: UiLayoutMode.CLASSIC.name)
+                    }.getOrDefault(UiLayoutMode.CLASSIC),
+                )
+            }
+
             DisposableEffect(Unit) {
                 val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
                     if (key == "theme_mode") {
@@ -149,21 +164,32 @@ class MainActivity : AppCompatActivity() {
                             .getOrDefault(AppTheme.SYSTEM)
                     } else if (key == "use_monet") {
                         currentUseMonet = prefs.getBoolean("use_monet", false)
+                    } else if (key == "ui_layout_mode") {
+                        currentUiLayoutMode = runCatching {
+                            UiLayoutMode.valueOf(prefs.getString("ui_layout_mode", UiLayoutMode.CLASSIC.name) ?: UiLayoutMode.CLASSIC.name)
+                        }.getOrDefault(UiLayoutMode.CLASSIC)
                     }
                 }
                 prefsState.registerOnSharedPreferenceChangeListener(listener)
                 onDispose { prefsState.unregisterOnSharedPreferenceChangeListener(listener) }
             }
 
-            DioxamineTheme(appTheme = currentAppTheme, useMonet = currentUseMonet) {
-                DioxamineApp(keyDir = filesDir)
+            DioxamineTheme(
+                appTheme = currentAppTheme,
+                useMonet = currentUseMonet,
+                uiLayoutMode = currentUiLayoutMode,
+            ) {
+                DioxamineApp(keyDir = filesDir, uiLayoutMode = currentUiLayoutMode)
             }
         }
     }
 }
 
 @Composable
-fun DioxamineApp(keyDir: File) {
+fun DioxamineApp(
+    keyDir: File,
+    uiLayoutMode: UiLayoutMode = UiLayoutMode.CLASSIC,
+) {
     val context = LocalContext.current
     val tabs = Tab.entries
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size })
@@ -201,6 +227,13 @@ fun DioxamineApp(keyDir: File) {
     var isScrcpyFullScreen by remember { mutableStateOf(false) }
     var isPluginActive by remember { mutableStateOf(false) }
     var autoUpdateRelease by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var showHomeDonateDialog by remember { mutableStateOf(false) }
+    var kaoriosTab by remember { mutableStateOf(KaoriosNavTab.HOME) }
+    var kaoriosToolPage by remember { mutableStateOf<KaoriosToolPage?>(null) }
+
+    if (showHomeDonateDialog) {
+        DonateDialog(onDismiss = { showHomeDonateDialog = false })
+    }
 
     // Silent background update check on launch against Pritam34/ReDioxamine-by-ArundharaMods
     LaunchedEffect(Unit) {
@@ -285,14 +318,142 @@ fun DioxamineApp(keyDir: File) {
     }
     val isFullScreen = isScrcpyFullScreen || isPluginActive
 
-    // Navigate back to ADB home tab before exiting app
-    BackHandler(enabled = pagerState.currentPage != Tab.ADB.ordinal && !isFullScreen) {
+    val isClassic = uiLayoutMode == UiLayoutMode.CLASSIC
+
+    // Navigate back inside Classic pager
+    BackHandler(enabled = isClassic && pagerState.currentPage != Tab.ADB.ordinal && !isFullScreen) {
         coroutineScope.launch { pagerState.animateScrollToPage(Tab.ADB.ordinal) }
+    }
+
+    // Navigate back inside Kaorios testing layouts
+    BackHandler(enabled = !isClassic && !isFullScreen && kaoriosToolPage != null) {
+        kaoriosToolPage = null
+    }
+    BackHandler(enabled = !isClassic && !isFullScreen && kaoriosToolPage == null && kaoriosTab != KaoriosNavTab.HOME) {
+        kaoriosTab = KaoriosNavTab.HOME
     }
 
     // Exit Scrcpy fullscreen on back gesture
     BackHandler(enabled = isScrcpyFullScreen) {
         isScrcpyFullScreen = false
+    }
+
+    if (!isClassic) {
+        val showBottomDock = !isFullScreen && !isImeVisible && kaoriosToolPage == null
+        val fastbootLabel = fastbootVm.connectedDeviceId?.let { id -> fastbootVm.devices[id]?.label ?: id }
+        val openUrl: (String) -> Unit = { url ->
+            if (url.isNotBlank()) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+        ) {
+            val dockPadding = PaddingValues(bottom = if (showBottomDock) 86.dp else 0.dp)
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Box(
+                    modifier = if (isFullScreen) {
+                        Modifier.fillMaxSize()
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .widthIn(
+                                max = if (kaoriosToolPage == KaoriosToolPage.FLASH || kaoriosToolPage == KaoriosToolPage.SCRCPY) {
+                                    GoldenRatio.MaxContentWidth
+                                } else {
+                                    GoldenRatio.MaxSinglePaneWidth
+                                },
+                            )
+                    },
+                ) {
+                    val tool = kaoriosToolPage
+                    if (tool != null) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            if (!isFullScreen) {
+                                KaoriosToolSubHeader(
+                                    title = stringResource(tool.titleRes),
+                                    onBack = { kaoriosToolPage = null },
+                                )
+                            }
+                            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                when (tool) {
+                                    KaoriosToolPage.ADB -> AdbScreen(vm)
+                                    KaoriosToolPage.SCRCPY -> ScrcpyScreen(vm, scrcpyVm = scrcpyVm, onFullScreenChange = { isScrcpyFullScreen = it })
+                                    KaoriosToolPage.FASTBOOT -> FastbootScreen(fastbootVm)
+                                    KaoriosToolPage.FLASH -> FlashScriptScreen(fastbootVm = fastbootVm, flashVm = flashVm)
+                                }
+                            }
+                        }
+                    } else {
+                        when (kaoriosTab) {
+                            KaoriosNavTab.HOME ->
+                                KaoriosHomeScreen(
+                                    adbConnectedCount = adbConnectedCount,
+                                    fastbootConnectedCount = fastbootConnectedCount,
+                                    layoutMode = uiLayoutMode,
+                                    onOpenDonate = { showHomeDonateDialog = true },
+                                    onOpenTools = { kaoriosTab = KaoriosNavTab.TOOLS },
+                                    onOpenUrl = openUrl,
+                                    bottomPadding = dockPadding,
+                                )
+                            KaoriosNavTab.TOOLS ->
+                                KaoriosToolsScreen(
+                                    adbConnectedCount = adbConnectedCount,
+                                    fastbootConnectedCount = fastbootConnectedCount,
+                                    fastbootLabel = fastbootLabel,
+                                    layoutMode = uiLayoutMode,
+                                    onSelectTool = { kaoriosToolPage = it },
+                                    onOpenDonate = { showHomeDonateDialog = true },
+                                    bottomPadding = dockPadding,
+                                )
+                            KaoriosNavTab.PLUGINS ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .then(if (isFullScreen) Modifier else Modifier.statusBarsPadding().padding(bottom = dockPadding.calculateBottomPadding())),
+                                ) {
+                                    PluginsScreen(
+                                        vm = vm,
+                                        fastbootVm = fastbootVm,
+                                        pluginRepo = pluginRepo,
+                                        permissionGate = permissionGate,
+                                        dialogGate = dialogGate,
+                                        safBridge = safBridge,
+                                        onPluginActiveChange = { isPluginActive = it },
+                                    )
+                                }
+                            KaoriosNavTab.SETTINGS ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .statusBarsPadding()
+                                        .padding(bottom = dockPadding.calculateBottomPadding()),
+                                ) {
+                                    SettingsScreen(vm)
+                                }
+                        }
+                    }
+                }
+            }
+            if (showBottomDock) {
+                Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                    KaoriosBottomDock(
+                        selectedTab = kaoriosTab,
+                        layoutMode = uiLayoutMode,
+                        onSelectTab = { newTab ->
+                            kaoriosToolPage = null
+                            kaoriosTab = newTab
+                        },
+                    )
+                }
+            }
+        }
+        return
     }
 
     Box(

@@ -89,17 +89,83 @@ val DioxamineLightColorScheme = lightColorScheme(
     onErrorContainer = Color(0xFF7A271A),
 )
 
-private fun ColorScheme.toAmoledScheme(): ColorScheme = copy(
+val KaoriosFlatDarkColorScheme = darkColorScheme(
+    primary = Color(0xFFD41463),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF3A1626),
+    onPrimaryContainer = Color(0xFFFFD6E6),
+    inversePrimary = Color(0xFFFF6B9D),
+    secondary = Color(0xFF9E9EA8),
+    onSecondary = Color(0xFF1A1A1F),
+    secondaryContainer = Color(0xFF25252C),
+    onSecondaryContainer = Color(0xFFECECF0),
+    tertiary = Color(0xFFF5567C),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFF381623),
+    onTertiaryContainer = Color(0xFFFFD9E6),
+    background = Color(0xFF101014),
+    onBackground = Color(0xFFF5F5F7),
+    surface = Color(0xFF101014),
+    onSurface = Color(0xFFF5F5F7),
+    surfaceVariant = Color(0xFF232329),
+    onSurfaceVariant = Color(0xFF9A9AA5),
+    surfaceContainerLowest = Color(0xFF0A0A0D),
+    surfaceContainerLow = Color(0xFF151519),
+    surfaceContainer = Color(0xFF1A1A1F),
+    surfaceContainerHigh = Color(0xFF202026),
+    surfaceContainerHighest = Color(0xFF282830),
+    outline = Color(0xFF42424D),
+    outlineVariant = Color(0xFF2B2B33),
+    error = Color(0xFFFF5C5C),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFF3F1214),
+    onErrorContainer = Color(0xFFFFD8D8),
+)
+
+val KaoriosFlatLightColorScheme = lightColorScheme(
+    primary = Color(0xFFD41463),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFFFDCE8),
+    onPrimaryContainer = Color(0xFF4A0420),
+    inversePrimary = Color(0xFFFF6B9D),
+    secondary = Color(0xFF686675),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFEBEAEF),
+    onSecondaryContainer = Color(0xFF1D1C24),
+    tertiary = Color(0xFFF5567C),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFFFE2EA),
+    onTertiaryContainer = Color(0xFF52081F),
+    background = Color(0xFFF4F3F6),
+    onBackground = Color(0xFF14131A),
+    surface = Color(0xFFF4F3F6),
+    onSurface = Color(0xFF14131A),
+    surfaceVariant = Color(0xFFE9E8ED),
+    onSurfaceVariant = Color(0xFF63616E),
+    surfaceContainerLowest = Color(0xFFECEBF0),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFFFFFFF),
+    surfaceContainerHighest = Color(0xFFEFEFF4),
+    outline = Color(0xFFC8C6D0),
+    outlineVariant = Color(0xFFE2E0E8),
+    error = Color(0xFFD92D20),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFEE4E2),
+    onErrorContainer = Color(0xFF7A271A),
+)
+
+private fun ColorScheme.toAmoledScheme(neutral: Boolean = false): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,
     onBackground = Color.White,
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF24111A),
-    surfaceContainerLowest = Color(0xFF090306),
-    surfaceContainerLow = Color(0xFF12080D),
-    surfaceContainer = Color(0xFF180B11),
-    surfaceContainerHigh = Color(0xFF221018),
-    surfaceContainerHighest = Color(0xFF2B151F),
+    surfaceVariant = if (neutral) Color(0xFF1C1C21) else Color(0xFF24111A),
+    surfaceContainerLowest = if (neutral) Color(0xFF060608) else Color(0xFF090306),
+    surfaceContainerLow = if (neutral) Color(0xFF0F0F12) else Color(0xFF12080D),
+    surfaceContainer = if (neutral) Color(0xFF141417) else Color(0xFF180B11),
+    surfaceContainerHigh = if (neutral) Color(0xFF1A1A1F) else Color(0xFF221018),
+    surfaceContainerHighest = if (neutral) Color(0xFF232329) else Color(0xFF2B151F),
 )
 
 val DioxamineShapes = Shapes(
@@ -174,6 +240,7 @@ val LocalDarkTheme = staticCompositionLocalOf { false }
 fun DioxamineTheme(
     appTheme: AppTheme = AppTheme.SYSTEM,
     useMonet: Boolean = false,
+    uiLayoutMode: UiLayoutMode = UiLayoutMode.CLASSIC,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (appTheme) {
@@ -182,22 +249,28 @@ fun DioxamineTheme(
         AppTheme.DARK, AppTheme.AMOLED -> true
     }
 
+    val isFlatNeutral = uiLayoutMode != UiLayoutMode.CLASSIC
     val context = LocalContext.current
     val baseColorScheme = when {
         useMonet && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
+        isFlatNeutral && darkTheme -> KaoriosFlatDarkColorScheme
+        isFlatNeutral -> KaoriosFlatLightColorScheme
         darkTheme -> DioxamineDarkColorScheme
         else -> DioxamineLightColorScheme
     }
 
     val colorScheme = if (appTheme == AppTheme.AMOLED) {
-        baseColorScheme.toAmoledScheme()
+        baseColorScheme.toAmoledScheme(neutral = isFlatNeutral)
     } else {
         baseColorScheme
     }
 
-    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+    CompositionLocalProvider(
+        LocalDarkTheme provides darkTheme,
+        LocalUiLayoutMode provides uiLayoutMode,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             shapes = DioxamineShapes,

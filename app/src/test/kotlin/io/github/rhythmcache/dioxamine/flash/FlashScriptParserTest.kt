@@ -76,4 +76,44 @@ class FlashScriptParserTest {
         val paths = FlashScriptParser.referencedImagePaths(FlashScriptParser.parse(script))
         assertEquals(listOf("boot.img", "images/dtbo.img", "recovery.img"), paths)
     }
+
+    @Test
+    fun parsesInlineThenFastbootCommand() {
+        val script = """if [ -e `dirname $0`/images/cust.img ]; then fastboot $* flash cust `dirname $0`/images/cust.img; fi"""
+        val steps = FlashScriptParser.parse(script)
+        assertEquals(1, steps.size)
+        val flash = steps[0] as FlashStep.Flash
+        assertEquals("cust", flash.partition)
+        assertEquals("images/cust.img", flash.imagePath)
+    }
+
+    @Test
+    fun handlesSlotFlagWithAbSuffixWithoutDoubling() {
+        val script =
+            """
+            fastboot --slot=all flash boot_ab images/boot.img
+            fastboot --slot=a flash init_boot_ab images/init_boot.img
+            """.trimIndent()
+        val steps = FlashScriptParser.parse(script)
+        assertEquals(3, steps.size)
+        assertEquals("boot_a", (steps[0] as FlashStep.Flash).partition)
+        assertEquals("boot_b", (steps[1] as FlashStep.Flash).partition)
+        assertEquals("init_boot_a", (steps[2] as FlashStep.Flash).partition)
+    }
+
+    @Test
+    fun parsesQuotedMultiProductRegex() {
+        val script = """fastboot $* getvar product 2>&1 | grep -E "^product: *(onyx|onyx_in)$" || exit 1"""
+        val steps = FlashScriptParser.parse(script)
+        assertEquals(1, steps.size)
+        assertEquals("(onyx|onyx_in)$", (steps[0] as FlashStep.VerifyProduct).expectedPattern)
+    }
+
+    @Test
+    fun detectsBootloaderLockCommands() {
+        val lockSteps = FlashScriptParser.parse("fastboot $* oem lock")
+        val unlockSteps = FlashScriptParser.parse("fastboot $* flashing unlock")
+        assertTrue(FlashScriptParser.containsBootloaderLock(lockSteps))
+        assertTrue(!FlashScriptParser.containsBootloaderLock(unlockSteps))
+    }
 }

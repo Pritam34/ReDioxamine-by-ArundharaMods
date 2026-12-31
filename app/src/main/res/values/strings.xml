@@ -1021,4 +1021,47 @@
     <string name="settings_notif_perm_denied_warning">Notification permission denied. Background status notification will not be visible.</string>
     <string name="plugin_force_exit_prompt">Press back once more to force exit plugin</string>
     <string name="plugin_force_exit_done">Exited plugin</string>
+
+    <!-- UI Layout Modes (Testing) -->
+    <string name="ui_layout_classic">Classic</string>
+    <string name="ui_layout_kaorios_standard">Standard</string>
+    <string name="ui_layout_kaorios_miuix">MIUIX</string>
+    <string name="settings_ui_layout_title">UI Layout Style (Testing)</string>
+    <string name="settings_ui_layout_desc">Try the flat solid Standard or MIUIX bottom-dock layouts. Classic remains the default until you finalize.</string>
+
+    <!-- Kaorios-Inspired Shell Strings -->
+    <string name="kaorios_nav_home">Home</string>
+    <string name="kaorios_nav_tools">Tools</string>
+    <string name="kaorios_engine_status">ADB: %1$d connected • Fastboot: %2$d connected</string>
+    <string name="kaorios_label_device">Device</string>
+    <string name="kaorios_label_storage">Storage</string>
+    <string name="kaorios_label_hardware">Hardware</string>
+    <string name="kaorios_label_hardware_desc">Host device processor, memory, battery, and display</string>
+    <string name="kaorios_spec_chipset">Chipset</string>
+    <string name="kaorios_spec_ram">RAM</string>
+    <string name="kaorios_spec_battery">Battery</string>
+    <string name="kaorios_spec_resolution">Resolution</string>
+    <string name="kaorios_conn_status_title">Connection status</string>
+    <string name="kaorios_conn_ready">ADB: %1$d • Fastboot: %2$d ready</string>
+    <string name="kaorios_conn_idle">No devices connected</string>
+    <string name="kaorios_device_tools_header">Device tools</string>
+    <string name="kaorios_tool_adb_title">ADB Shell &amp; Manager</string>
+    <string name="kaorios_tool_adb_desc">Wireless pairing, shell, logs &amp; APK manager</string>
+    <string name="kaorios_tool_scrcpy_title">scrcpy Mirroring</string>
+    <string name="kaorios_tool_scrcpy_desc">Low-latency screen mirror &amp; recorder</string>
+    <string name="kaorios_tool_fastboot_title">Fastboot Console</string>
+    <string name="kaorios_tool_fastboot_desc">Partitions, bootloader &amp; reboot controls</string>
+    <string name="kaorios_tool_flash_title">Flash .sh Script</string>
+    <string name="kaorios_tool_flash_desc">Safe ROM script parser with 30% battery guard</string>
+
+    <!-- Flash Script Safety Warnings -->
+    <string name="flash_unsupported_warning">Blocked: %1$d unsupported step(s). First at line %2$d: %3$s</string>
+    <string name="flash_lock_warning_banner">Warning: this script locks the bootloader (oem/flashing lock).</string>
+    <string name="flash_low_battery_title">Low battery warning (%1$d%%)</string>
+    <string name="flash_low_battery_msg">At least 30%% battery is recommended before flashing. Your phone is currently at %1$d%% — shutting off mid-flash can brick the device.</string>
+    <string name="flash_confirm_title">Start ROM flashing?</string>
+    <string name="flash_confirm_msg">Script: %1$s (%2$d steps)\nHost battery: %3$s</string>
+    <string name="flash_lock_warning_msg">Note: this script contains a bootloader lock command. Only continue if flashing a matching stock ROM.</string>
+    <string name="flash_risk_disclaimer">Flashing modifies system partitions. Keep your cable connected and proceed at your own risk — the developer is not responsible for bricked devices or lost data.</string>
+    <string name="flash_proceed_at_risk">Proceed at your own risk</string>
 </resources>
