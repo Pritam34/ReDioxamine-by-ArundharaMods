@@ -2,6 +2,7 @@ package io.github.rhythmcache.dioxamine.adb
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -16,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -68,9 +70,52 @@ fun AdbScreen(
                 RescueScreen(vm)
             }
             else -> {
-                PrimaryTabRow(selectedTabIndex = subTab) {
-                    Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text(stringResource(R.string.adb_subtab_builtin)) })
-                    Tab(selected = subTab == 1, onClick = { subTab = 1 }, text = { Text(stringResource(R.string.adb_subtab_adb_shell)) })
+                val layoutMode = LocalUiLayoutMode.current
+                if (layoutMode != UiLayoutMode.CLASSIC) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = if (layoutMode == UiLayoutMode.KAORIOS_STANDARD) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        } else {
+                            null
+                        },
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            listOf(R.string.adb_subtab_builtin, R.string.adb_subtab_adb_shell).forEachIndexed { idx, resId ->
+                                val selected = subTab == idx
+                                Surface(
+                                    onClick = { subTab = idx },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(vertical = 9.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(resId),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    PrimaryTabRow(selectedTabIndex = subTab) {
+                        Tab(selected = subTab == 0, onClick = { subTab = 0 }, text = { Text(stringResource(R.string.adb_subtab_builtin)) })
+                        Tab(selected = subTab == 1, onClick = { subTab = 1 }, text = { Text(stringResource(R.string.adb_subtab_adb_shell)) })
+                    }
                 }
 
                 when (subTab) {
@@ -90,7 +135,14 @@ fun DeviceConnectorCard(vm: AdbViewModel) {
     var showAddTcpDialog by remember { mutableStateOf(false) }
     var showQrPairing by remember { mutableStateOf(false) }
 
-    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+    val layoutMode = LocalUiLayoutMode.current
+    val isKaorios = layoutMode != UiLayoutMode.CLASSIC
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(if (isKaorios) 20.dp else 12.dp),
+        colors = if (isKaorios) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer) else CardDefaults.cardColors(),
+        border = if (layoutMode == UiLayoutMode.KAORIOS_STANDARD) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+    ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
 
             Row(

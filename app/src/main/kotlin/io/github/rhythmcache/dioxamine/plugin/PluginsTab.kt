@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,6 +55,8 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import io.github.rhythmcache.dioxamine.BuildConfig
 import io.github.rhythmcache.dioxamine.R
+import io.github.rhythmcache.dioxamine.core.LocalUiLayoutMode
+import io.github.rhythmcache.dioxamine.core.UiLayoutMode
 import io.github.rhythmcache.dioxamine.core.formatFileSize
 import kotlinx.coroutines.launch
 import java.io.File
@@ -143,12 +146,15 @@ fun PluginsTab(
 
     var selectedTopTab by rememberSaveable { mutableStateOf(PluginTopTab.INSTALLED) }
 
+    val layoutMode = LocalUiLayoutMode.current
+    val isKaorios = layoutMode != UiLayoutMode.CLASSIC
+
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
             text = stringResource(R.string.tab_plugins),
-            style = MaterialTheme.typography.headlineSmall,
+            style = if (isKaorios) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
         )
 
         Surface(
@@ -156,8 +162,9 @@ fun PluginsTab(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            shape = RoundedCornerShape(if (isKaorios) 50 else 12.dp),
+            color = if (isKaorios) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            border = if (layoutMode == UiLayoutMode.KAORIOS_STANDARD) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         ) {
             Row(
                 modifier =
@@ -188,7 +195,7 @@ fun PluginsTab(
                     )
                     Surface(
                         onClick = { selectedTopTab = tab },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(if (isKaorios) 50 else 8.dp),
                         color = backgroundColor,
                         modifier = Modifier.weight(1f),
                     ) {

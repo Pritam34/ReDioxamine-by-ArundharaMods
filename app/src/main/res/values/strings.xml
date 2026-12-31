@@ -1028,6 +1028,12 @@
     <string name="ui_layout_kaorios_miuix">MIUIX</string>
     <string name="settings_ui_layout_title">UI Layout Style</string>
     <string name="settings_ui_layout_desc">Standard (flat solid bottom-dock) is the default. Switch to MIUIX or Classic anytime.</string>
+    <string name="kaorios_section_appearance">Appearance</string>
+    <string name="kaorios_section_updates_support">Updates &amp; Support</string>
+    <string name="kaorios_section_system">ADB &amp; System</string>
+    <string name="settings_frosted_dock_title">Frosted Glass Dock</string>
+    <string name="settings_frosted_dock_desc">Translucent floating bottom dock with specular edge</string>
+    <string name="settings_auto_update_title">Auto-check Updates</string>
 
     <!-- Kaorios-Inspired Shell Strings -->
     <string name="kaorios_nav_home">Home</string>

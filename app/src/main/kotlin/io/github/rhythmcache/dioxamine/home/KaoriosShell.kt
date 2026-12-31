@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.util.DisplayMetrics
+import android.view.WindowManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -163,8 +164,16 @@ private fun readHostDeviceSpecs(context: Context): HostDeviceSpecs {
             "-"
         }
 
-    val dm: DisplayMetrics = context.resources.displayMetrics
-    val resolution = "${dm.widthPixels} × ${dm.heightPixels}"
+    val dm = DisplayMetrics()
+    val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+    @Suppress("DEPRECATION")
+    val realOk = runCatching { wm?.defaultDisplay?.getRealMetrics(dm); dm.widthPixels > 0 && dm.heightPixels > 0 }.getOrDefault(false)
+    if (!realOk) {
+        dm.setTo(context.resources.displayMetrics)
+    }
+    val w = minOf(dm.widthPixels, dm.heightPixels)
+    val h = maxOf(dm.widthPixels, dm.heightPixels)
+    val resolution = "$w × $h"
 
     return HostDeviceSpecs(
         modelLabel = modelLabel.ifBlank { "Android Device" },
@@ -448,7 +457,7 @@ fun KaoriosToolsScreen(
             Triple(KaoriosToolPage.ADB, Icons.Filled.Terminal, R.string.kaorios_tool_adb_desc),
             Triple(KaoriosToolPage.SCRCPY, Icons.AutoMirrored.Filled.ScreenShare, R.string.kaorios_tool_scrcpy_desc),
             Triple(KaoriosToolPage.FASTBOOT, Icons.Filled.Usb, R.string.kaorios_tool_fastboot_desc),
-            Triple(KaoriosToolPage.FLASH, Icons.Filled.SystemUpdate, R.string.kaorios_tool_flash_desc),
+            Triple(KaoriosToolPage.FLASH, Icons.Filled.Bolt, R.string.kaorios_tool_flash_desc),
         )
 
     Column(
@@ -461,19 +470,40 @@ fun KaoriosToolsScreen(
                 .padding(bottom = bottomPadding.calculateBottomPadding() + GoldenRatio.SpaceMd),
         verticalArrangement = Arrangement.spacedBy(GoldenRatio.SpaceMd),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = GoldenRatio.SpaceSm),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (isMiuix) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = GoldenRatio.SpaceSm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.kaorios_nav_tools),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                TopActionButton(isMiuix = true, icon = Icons.Filled.Info, desc = stringResource(R.string.settings_about_donate)) {
+                    onOpenDonate()
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = GoldenRatio.SpaceSm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppBadgeAvatar(sizeDp = 26)
+                    Text(text = BuildConfig.APP_NAME, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+                TopActionButton(isMiuix = false, icon = Icons.Filled.Info, desc = stringResource(R.string.settings_about_donate)) {
+                    onOpenDonate()
+                }
+            }
             Text(
                 text = stringResource(R.string.kaorios_nav_tools),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
             )
-            TopActionButton(isMiuix = isMiuix, icon = Icons.Filled.Info, desc = stringResource(R.string.settings_about_donate)) {
-                onOpenDonate()
-            }
         }
 
         // Connection Status Card
@@ -711,21 +741,24 @@ fun KaoriosToolSubHeader(
 fun KaoriosBottomDock(
     selectedTab: KaoriosNavTab,
     layoutMode: UiLayoutMode,
+    frostedGlassEnabled: Boolean = false,
     onSelectTab: (KaoriosNavTab) -> Unit,
 ) {
     val isDark = LocalDarkTheme.current
     val isMiuix = layoutMode == UiLayoutMode.KAORIOS_MIUIX
     val dockColor =
-        if (isDark) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            Color.White
+        when {
+            frostedGlassEnabled && isDark -> Color(0xFF1C1C22).copy(alpha = 0.72f)
+            frostedGlassEnabled -> Color.White.copy(alpha = 0.78f)
+            isDark -> MaterialTheme.colorScheme.surfaceContainerHigh
+            else -> Color.White
         }
     val dockBorder =
-        if (isMiuix) {
-            null
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        when {
+            frostedGlassEnabled && isDark -> BorderStroke(1.dp, Color.White.copy(alpha = 0.20f))
+            frostedGlassEnabled -> BorderStroke(1.dp, Color.White.copy(alpha = 0.90f))
+            isMiuix -> null
+            else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         }
 
     Box(
@@ -814,6 +847,14 @@ fun KaoriosBottomDock(
             }
         }
     }
+}
+
+@Composable
+fun KaoriosBrandAvatar(
+    sizeDp: Int,
+    cornerDp: Int = sizeDp / 2,
+) {
+    AppBadgeAvatar(sizeDp = sizeDp, cornerDp = cornerDp)
 }
 
 @Composable

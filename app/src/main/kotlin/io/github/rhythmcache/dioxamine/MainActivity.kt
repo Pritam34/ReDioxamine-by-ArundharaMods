@@ -70,6 +70,7 @@ import io.github.rhythmcache.dioxamine.flash.FlashScriptViewModel
 import io.github.rhythmcache.dioxamine.home.KaoriosBottomDock
 import io.github.rhythmcache.dioxamine.home.KaoriosHomeScreen
 import io.github.rhythmcache.dioxamine.home.KaoriosNavTab
+import io.github.rhythmcache.dioxamine.home.KaoriosSettingsScreen
 import io.github.rhythmcache.dioxamine.home.KaoriosToolPage
 import io.github.rhythmcache.dioxamine.home.KaoriosToolSubHeader
 import io.github.rhythmcache.dioxamine.home.KaoriosToolsScreen
@@ -230,6 +231,18 @@ fun DioxamineApp(
     var showHomeDonateDialog by remember { mutableStateOf(false) }
     var kaoriosTab by remember { mutableStateOf(KaoriosNavTab.HOME) }
     var kaoriosToolPage by remember { mutableStateOf<KaoriosToolPage?>(null) }
+    val appPrefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    var frostedGlassDock by remember { mutableStateOf(appPrefs.getBoolean("frosted_glass_dock", false)) }
+
+    DisposableEffect(appPrefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+            if (key == "frosted_glass_dock") {
+                frostedGlassDock = p.getBoolean("frosted_glass_dock", false)
+            }
+        }
+        appPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { appPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
 
     if (showHomeDonateDialog) {
         DonateDialog(onDismiss = { showHomeDonateDialog = false })
@@ -237,6 +250,7 @@ fun DioxamineApp(
 
     // Silent background update check on launch against Pritam34/ReDioxamine-by-ArundharaMods
     LaunchedEffect(Unit) {
+        if (!appPrefs.getBoolean("auto_check_updates", true)) return@LaunchedEffect
         UpdateChecker.fetchLatestRelease().onSuccess { release ->
             if (release.isNewer) {
                 autoUpdateRelease = release
@@ -428,14 +442,11 @@ fun DioxamineApp(
                                     )
                                 }
                             KaoriosNavTab.SETTINGS ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .statusBarsPadding()
-                                        .padding(bottom = dockPadding.calculateBottomPadding()),
-                                ) {
-                                    SettingsScreen(vm)
-                                }
+                                KaoriosSettingsScreen(
+                                    vm = vm,
+                                    layoutMode = uiLayoutMode,
+                                    bottomPadding = dockPadding,
+                                )
                         }
                     }
                 }
@@ -445,6 +456,7 @@ fun DioxamineApp(
                     KaoriosBottomDock(
                         selectedTab = kaoriosTab,
                         layoutMode = uiLayoutMode,
+                        frostedGlassEnabled = frostedGlassDock,
                         onSelectTab = { newTab ->
                             kaoriosToolPage = null
                             kaoriosTab = newTab
